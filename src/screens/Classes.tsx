@@ -91,21 +91,31 @@ const ClassBlock = ({ c }: { c: Course }) => {
   )
 }
 
-// once this month is paid and the card has moved on to the next one: this month's paid classes still to come
+// months already paid while the card has moved on: their paid classes still to come (this month from today on, paid-ahead months whole)
 const PaidAhead = ({ c, next }: { c: Course; next?: string }) => {
   const t = today()
-  const mk = t.slice(0, 7)
-  if (next === mk) return null // this month still has something to pay: its list shows the paid ones too
   const paid = new Set(c.pays.flatMap((p) => p.dates))
-  const dates = classDates(c, t, `${mk}-${pad(daysInMonth(+mk.slice(0, 4), +mk.slice(5, 7)))}`).filter((d) => paid.has(d))
-  if (!dates.length) return null
+  const last = [...paid].sort().pop()
+  if (!last || last < t) return null
+  const end = last.slice(0, 7)
+  const months: [string, string[]][] = []
+  for (let mk = t.slice(0, 7); mk <= end; mk = addDays(`${mk}-28`, 7).slice(0, 7)) {
+    if (next && mk >= next) break // that month still has something to pay: its list shows the paid ones too
+    const from = mk === t.slice(0, 7) ? t : `${mk}-01`
+    const dates = classDates(c, from, `${mk}-${pad(daysInMonth(+mk.slice(0, 4), +mk.slice(5, 7)))}`).filter((d) => paid.has(d))
+    if (dates.length) months.push([mk, dates])
+  }
   return (
-    <List title={tr('{x} in {m}', { x: c.name, m: monthName(mk, true) })}>
-      {dates.map((d) => (
-        <Row key={d} dot={C.ok} title={fmtWeekday(d)}
-          meta={[classTime(c, d), c.moved?.[d] ? tr('moved from {d}', { d: fmtDay(c.moved[d]) }) : c.extra.includes(d) && tr('extra'), tr('paid')].filter(Boolean).join(' · ')} />
+    <>
+      {months.map(([mk, dates]) => (
+        <List key={mk} title={tr('{x} in {m}', { x: c.name, m: monthName(mk, true) })}>
+          {dates.map((d) => (
+            <Row key={d} dot={C.ok} title={fmtWeekday(d)}
+              meta={[classTime(c, d), c.moved?.[d] ? tr('moved from {d}', { d: fmtDay(c.moved[d]) }) : c.extra.includes(d) && tr('extra'), tr('paid')].filter(Boolean).join(' · ')} />
+          ))}
+        </List>
       ))}
-    </List>
+    </>
   )
 }
 
