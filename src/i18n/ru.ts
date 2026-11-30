@@ -1228,4 +1228,8 @@ export const ru: Record<string, string> = {
   "Bras": "Бюстгальтеры",
   "Travel outfit": "На мне в дороге",
   "Single tax": "Единый налог",
+  "Move to next fortnight": "Перенести на следующие две недели",
+  "{a} to next fortnight": "{a} на следующие две недели",
+  "From last fortnight": "С прошлых двух недель",
+  "Left this fortnight: {a}. The money goes into the budget for {x}.": "Остаток на две недели: {a}. Деньги перейдут в бюджет на {x}.",
 }

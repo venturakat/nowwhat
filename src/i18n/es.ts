@@ -1228,4 +1228,8 @@ export const es: Record<string, string> = {
   "Bras": "Corpiños",
   "Travel outfit": "Puesto en el viaje",
   "Single tax": "Impuesto único",
+  "Move to next fortnight": "Pasar a la próxima quincena",
+  "{a} to next fortnight": "{a} a la próxima quincena",
+  "From last fortnight": "De la quincena anterior",
+  "Left this fortnight: {a}. The money goes into the budget for {x}.": "Queda esta quincena: {a}. La plata pasa al presupuesto del {x}.",
 }

@@ -117,6 +117,7 @@ export interface BudgetItem {
 
 export interface Period {
   items: BudgetItem[]
+  carry?: { amount: number; cur: Currency } // Budget › Move to next fortnight: leftover taken out of this half and added to the next one (main currency of the time)
 }
 
 export interface Spend {

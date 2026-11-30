@@ -63,7 +63,7 @@ const Budget = () => {
   const [key, setKey] = useState(() => periodOf(today(), st.settings).key)
   const s = summarize(st, key)
   const isNow = today() >= s.info.start && today() <= s.info.end
-  const pct = s.income > 0 ? Math.max(0, Math.min(1, (s.fixed + s.spent + s.saved) / s.income)) : 0
+  const pct = s.income > 0 ? Math.max(0, Math.min(1, (s.fixed + s.spent + s.saved + s.carryOut) / s.income)) : 0
 
   const editItem = (id?: string, kind: 'income' | 'expense' = 'expense') => {
     const it = s.items.find((i) => i.id === id)
@@ -180,10 +180,13 @@ const Budget = () => {
           </div>
         </div>
         <div className="bar"><div style={{ width: `${pct * 100}%` }} /></div>
-        <span className="t14">{tr('Spent {a} of {b}', { a: fmt(s.fixed + s.spent), b: fmt(s.income) })}{s.saved ? ' · ' + tr('{a} to savings', { a: fmt(s.saved) }) : ''}</span>
-        <button className="btn sm" style={{ alignSelf: 'flex-start', marginTop: 2 }} onClick={() => openSheet(<MoveToSavings date={isNow ? today() : s.info.end} left={s.left} />)}>{tr('Move to savings')}</button>
+        <span className="t14">{tr('Spent {a} of {b}', { a: fmt(s.fixed + s.spent), b: fmt(s.income) })}{s.saved ? ' · ' + tr('{a} to savings', { a: fmt(s.saved) }) : ''}{s.carryOut ? ' · ' + tr('{a} to next fortnight', { a: fmt(s.carryOut) }) : ''}</span>
+        <div className="row" style={{ gap: 8, marginTop: 2, flexWrap: 'wrap' }}>
+          <button className="btn sm" onClick={() => openSheet(<MoveToSavings date={isNow ? today() : s.info.end} left={s.left} />)}>{tr('Move to savings')}</button>
+          <button className="btn sm" onClick={() => openSheet(<CarryOver pkey={key} />)}>{tr('Move to next fortnight')}</button>
+        </div>
       </div>
-      <Fold id="in" open title="Came in" right={fmt(s.auto.filter((a) => a.income && !a.expected).reduce((x, a) => x + a.amount, 0) + incomes.reduce((x, i) => x + mainOf(i), 0) - fromSavings.reduce((x, { m }) => x + toMain(st.settings, m.budget!, m.budgetCur, m.date), 0))}>
+      <Fold id="in" open title="Came in" right={fmt(s.auto.filter((a) => a.income && !a.expected).reduce((x, a) => x + a.amount, 0) + incomes.reduce((x, i) => x + mainOf(i), 0) - fromSavings.reduce((x, { m }) => x + toMain(st.settings, m.budget!, m.budgetCur, m.date), 0) + s.carryIn)}>
         {s.auto.filter((a) => a.income && !a.expected).map((a) => (
           <Row key={a.id} dot={C.work} title={a.label} meta={a.meta} trail={fmt(a.amount)} onClick={() => useUi.getState().go('money', 'work')} />
         ))}
@@ -193,6 +196,9 @@ const Budget = () => {
         {fromSavings.map(({ a, m }) => (
           <Row key={m.id} dot={C.money} title={tr('From savings')} meta={[fmtDay(m.date), m.note].filter(Boolean).join(' · ')} trail={fmt(-toMain(st.settings, m.budget!, m.budgetCur, m.date))} onClick={() => openSheet(<AccountSheet id={a.id} />)} />
         ))}
+        {s.carryIn > 0 && (
+          <Row dot={C.money} title={tr('From last fortnight')} meta={periodFromKey(shiftPeriod(key, -1), st.settings).label} trail={fmt(s.carryIn)} onClick={() => openSheet(<CarryOver pkey={shiftPeriod(key, -1)} />)} />
+        )}
         <Row title={<span className="muted">{tr('+ Add money in')}</span>} onClick={() => editItem(undefined, 'income')} />
       </Fold>
       {(s.auto.some((a) => a.expected && a.counted) || expIncomes.length > 0) && (
@@ -254,6 +260,29 @@ const Budget = () => {
       </Fold>
       <button className="btn full soft" onClick={() => editSpend()}>{tr('+ Log spending')}</button>
     </>
+  )
+}
+
+// Budget › Left this fortnight › Move to next fortnight: an amount (the leftover to start with) leaves this half and
+// comes in to the next one as "From last fortnight"; one amount per half — saving again changes it, Delete takes it back
+const CarryOver = ({ pkey }: { pkey: string }) => {
+  const st = useSt()
+  const main = st.settings.mainCur
+  const s = summarize(st, pkey)
+  const c = st.periods[pkey]?.carry
+  const cur = c?.cur ?? main
+  const next = periodFromKey(shiftPeriod(pkey, 1), st.settings).label
+  return (
+    <FormSheet title="Move to next fortnight" saveLabel={c ? 'Save' : 'Move'} twoTap
+      initial={{ amount: c ? c.amount : Math.max(0, r2(s.left)) }}
+      fields={[{ key: 'amount', label: tr('Amount ({x})', { x: curSign(cur) }), type: 'number' }]}
+      extra={<span className="t14 muted">{tr('Left this fortnight: {a}. The money goes into the budget for {x}.', { a: fmt(s.left + s.carryOut), x: next })}</span>}
+      onSave={(v) => {
+        update((d) => { const p = ensurePeriod(d, pkey); if (v.amount > 0) p.carry = { amount: v.amount, cur }; else delete p.carry })
+        if (v.amount > 0 && !c) toast(tr('Moved to {x}', { x: next }))
+      }}
+      onDelete={c ? () => update((d) => { if (d.periods[pkey]) delete d.periods[pkey].carry }) : undefined}
+    />
   )
 }
 

@@ -285,6 +285,8 @@ export interface PeriodSummary {
   spent: number
   saved: number // moved to savings from this half (counts out of Left)
   fromSavings: number // taken out of savings back into this half's budget (counts as income, not taxable)
+  carryOut: number // moved on to the next half (counts out of Left)
+  carryIn: number // moved here from the previous half (counts as income, not taxable)
   left: number
   daysLeft: number
   perDay: number
@@ -303,13 +305,17 @@ export const summarize = (st: State, key: string): PeriodSummary => {
   const bm = (st.savings ?? []).flatMap((acc) => acc.moves.filter((m) => m.budget && m.date >= info.start && m.date <= info.end).map((m) => toMain(st.settings, m.budget!, m.budgetCur, m.date)))
   const saved = bm.filter((v) => v > 0).reduce((a, v) => a + v, 0)
   const fromSavings = -bm.filter((v) => v < 0).reduce((a, v) => a + v, 0)
-  const income = income0 + fromSavings
-  const left = income - fixed - spent - saved
+  // leftover moved on to the next half: out of this one, into the next one (at the rate of the giving half's last day)
+  const carryOf = (k: string) => { const c = st.periods[k]?.carry; return c ? toMain(st.settings, c.amount, c.cur, periodFromKey(k, st.settings).end) : 0 }
+  const carryOut = carryOf(key)
+  const carryIn = carryOf(shiftPeriod(key, -1))
+  const income = income0 + fromSavings + carryIn
+  const left = income - fixed - spent - saved - carryOut
   const t = today()
   const total = diffDays(info.start, info.end) + 1
   const daysLeft = t < info.start ? total : t > info.end ? 0 : diffDays(t, info.end) + 1
   const perDay = daysLeft > 0 ? left / daysLeft : 0
-  return { info, items, isTemplate, auto, income, fixed, spent, saved, fromSavings, left, daysLeft, perDay }
+  return { info, items, isTemplate, auto, income, fixed, spent, saved, fromSavings, carryOut, carryIn, left, daysLeft, perDay }
 }
 
 // ---------- taxes ----------

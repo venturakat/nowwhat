@@ -876,4 +876,8 @@ export const uk: Record<string, string> = {
   'Bras': 'Бюстгальтери',
   'Travel outfit': 'На мені в дорозі',
   'Single tax': 'Єдиний податок',
+  'Move to next fortnight': 'Перенести на наступні два тижні',
+  '{a} to next fortnight': '{a} на наступні два тижні',
+  'From last fortnight': 'З минулих двох тижнів',
+  'Left this fortnight: {a}. The money goes into the budget for {x}.': 'Залишок на два тижні: {a}. Гроші перейдуть у бюджет на {x}.',
 }
