@@ -545,7 +545,7 @@ export const ru: Record<string, string> = {
   "Every day": "Каждый день",
   "Every week": "Каждую неделю",
   "{x} planned this fortnight · already in your budget": "{x} запланировано на этот период · уже в бюджете",
-  "Nothing planned this fortnight": "На эти две недели ничего не запланировано",
+  "Nothing planned this fortnight": "На этот период ничего не запланировано",
   "Paused": "На паузе",
   "{n}× in {m}": "{n}× за {m}",
   "+ Add selfcare": "+ Добавить уход",

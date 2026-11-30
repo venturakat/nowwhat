@@ -210,7 +210,7 @@ export const uk: Record<string, string> = {
   'expected': 'очікується', 'Q{q} {y}': '{q} кв. {y}', 'h': 'год',
   'Every {n} week|Every {n} weeks': 'Кожен {n} тиждень|Кожні {n} тижні|Кожні {n} тижнів', 'Every {n} day|Every {n} days': 'Кожен {n} день|Кожні {n} дні|Кожні {n} днів', '{n} time|{n} times': '{n} раз|{n} рази|{n} разів',
   'Every day': 'Щодня', 'Every week': 'Щотижня', '{x} planned this fortnight · already in your budget': '{x} заплановано на цей період · вже в бюджеті',
-  'Nothing planned this fortnight': 'На ці два тижні нічого не заплановано', 'Paused': 'На паузі', '{n}× in {m}': '{n}× за {m}',
+  'Nothing planned this fortnight': 'На цей період нічого не заплановано', 'Paused': 'На паузі', '{n}× in {m}': '{n}× за {m}',
   '+ Add selfcare': '+ Додати догляд', 'Planned times go into your budget. Tap one when it’s done to log what you paid.': 'Заплановане йде в бюджет. Торкнись, коли зроблено, щоб записати, скільки сплачено.', 'Logged · next time {d}': 'Записано · наступного разу {d}',
   'Skipped · next time {d}': 'Пропущено · наступного разу {d}', 'next {d}': 'наступного разу {d}', 'last time {d}': 'минулого разу {d}',
   'Done?': 'Зроблено?', 'Paid ({x})': 'Сплачено ({x})', 'When': 'Коли',
