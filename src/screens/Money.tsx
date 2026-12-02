@@ -156,8 +156,8 @@ const Budget = () => {
   )
   const bought = s.items.filter((i) => i.kind === 'expense' && isBought(i))
   const boughtSum = bought.reduce((a, i) => a + toMain(st.settings, i.amount, i.currency, i.date ?? s.info.end), 0)
-  // last added on top (new spends are pushed to the end of st.spends)
-  const spends = st.spends.filter((x) => x.date >= s.info.start && x.date <= s.info.end).reverse()
+  // newest date first; within a day, last added on top (new spends are pushed to the end of st.spends; sort is stable)
+  const spends = st.spends.filter((x) => x.date >= s.info.start && x.date <= s.info.end).reverse().sort((a, b) => b.date.localeCompare(a.date))
   const budgetMoves = (st.savings ?? []).flatMap((a) => a.moves.filter((m) => m.budget && m.date >= s.info.start && m.date <= s.info.end).map((m) => ({ a, m }))).sort((x, y) => y.m.date.localeCompare(x.m.date))
   // moved into savings → "Moved to savings"; taken out and put back into the budget → "Came in" as "From savings"
   const toSavings = budgetMoves.filter(({ m }) => m.budget! > 0)
