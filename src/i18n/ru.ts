@@ -1014,7 +1014,7 @@ export const ru: Record<string, string> = {
   "Next time — changing it here changes it in Selfcare too.": "В следующий раз — если изменишь здесь, изменится и в «Уходе».",
   "Open in Selfcare": "Открыть в «Уходе»",
   "Just this class — the weekly schedule stays as it is.": "Только это занятие — расписание на неделю остаётся как есть.",
-  "It’s paid for already, so it keeps its date.": "Оно уже оплачено, поэтому дата не меняется.",
+  "It’s paid for already — the payment moves with it.": "Оно уже оплачено — оплата переходит вместе с ним.",
   "Back to {d} at {t}": "Вернуть на {d} в {t}",
   "Open Classes": "Открыть «Занятия»",
   "Just this clean — the schedule stays as it is.": "Только эта уборка — расписание остаётся как есть.",

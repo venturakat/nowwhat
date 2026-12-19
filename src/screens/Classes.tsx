@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { ensurePeriod, update, useSt } from '../store'
 import type { Settings } from '../types'
 import type { ClassRate, Course, Currency, PayCur } from '../types'
-import { fitSize, addDays, classBatch, classDates, classMonthCost, paysPerClass, classEnd, classTime, movedAway, toggleClass, classPayIn, classRate, classRateKind, curOptions, curSign, fmt, fmtCur, fmtDay, fmtPay, fmtWeekday, monthName, numText, parseNum, perClassPaid, periodOf, r2, toMain, today, uid, weekdayName, pad, daysInMonth } from '../lib'
-import { C, closeSheet, Field, Icon, List, openSheet, Row, Sheet, TimeRange, toast } from '../ui'
+import { fitSize, addDays, classBatch, classDates, classMonthCost, paysPerClass, classEnd, classTime, movedAway, toggleClass, rescheduleClass, classPayIn, classRate, classRateKind, curOptions, curSign, fmt, fmtCur, fmtDay, fmtPay, fmtWeekday, monthName, numText, parseNum, perClassPaid, periodOf, r2, toMain, today, uid, weekdayName, pad, daysInMonth } from '../lib'
+import { C, closeSheet, Field, Icon, List, openSheet, popSheet, Row, Sheet, TimeRange, toast, useUi } from '../ui'
 import { refreshRates } from '../rates'
 import { copyText } from './Money'
 import { tr, trn } from '../i18n'
@@ -111,7 +111,8 @@ const PaidAhead = ({ c, next }: { c: Course; next?: string }) => {
         <List key={mk} title={tr('{x} in {m}', { x: c.name, m: monthName(mk, true) })}>
           {dates.map((d) => (
             <Row key={d} dot={C.ok} title={fmtWeekday(d)}
-              meta={[classTime(c, d), c.moved?.[d] ? tr('moved from {d}', { d: fmtDay(c.moved[d]) }) : c.extra.includes(d) && tr('extra'), tr('paid')].filter(Boolean).join(' · ')} />
+              meta={[classTime(c, d), c.moved?.[d] ? tr('moved from {d}', { d: fmtDay(c.moved[d]) }) : c.extra.includes(d) && tr('extra'), tr('paid')].filter(Boolean).join(' · ')}
+              onClick={() => openSheet(<ClassWhen id={c.id} date={d} inClasses />)} />
           ))}
         </List>
       ))}
@@ -119,7 +120,7 @@ const PaidAhead = ({ c, next }: { c: Course; next?: string }) => {
   )
 }
 
-// every scheduled class of the month; tapping one cancels it (or brings it back)
+// every scheduled class of the month; tapping one cancels it (or brings it back), a paid one opens its date and time
 const MonthClasses = ({ c, month }: { c: Course; month: string }) => {
   const paid = new Set(c.pays.flatMap((p) => p.dates))
   const away = movedAway(c)
@@ -133,12 +134,35 @@ const MonthClasses = ({ c, month }: { c: Course; month: string }) => {
         return (
           <Row key={d} dot={isPaid ? C.ok : off ? C.line : C.money} done={off} title={fmtWeekday(d)}
             meta={[classTime(c, d), c.moved?.[d] ? tr('moved from {d}', { d: fmtDay(c.moved[d]) }) : c.extra.includes(d) && tr('extra'), isPaid ? tr('paid') : off ? tr('cancelled') : d < today() ? tr('had it') : ''].filter(Boolean).join(' · ')}
-            onClick={isPaid ? undefined : () => editClass(c.id, (L) => toggleClass(L, d))} />
+            onClick={isPaid ? () => openSheet(<ClassWhen id={c.id} date={d} inClasses />) : () => editClass(c.id, (L) => toggleClass(L, d))} />
         )
       })}
     </>
   )
 }
+// one class: another day or time, just this once (the weekly schedule stays as it is)
+// (paid ones move too: the payment then covers the new date)
+export const ClassWhen = ({ id, date, inClasses }: { id: string; date: string; inClasses?: boolean }) => {
+  const st = useSt()
+  const c = st.classes?.find((x) => x.id === id)
+  const [d, setD] = useState(date)
+  const [start, setStart] = useState(c?.times?.[date]?.start ?? c?.time ?? '')
+  const [end, setEnd] = useState(c?.times?.[date] ? c.times[date].end ?? '' : c ? classEnd(c) ?? '' : '')
+  if (!c) return null
+  const paid = c.pays.some((p) => p.dates.includes(date))
+  const own = c.moved?.[date]
+  return (
+    <Sheet title={c.name} onBack={inClasses ? undefined : popSheet}>
+      <span className="t15 muted">{tr('Just this class — the weekly schedule stays as it is.')}{paid ? ' ' + tr('It’s paid for already — the payment moves with it.') : ''}</span>
+      <Field label="Date"><input className="input" type="date" value={d} onChange={(e) => setD(e.target.value || date)} /></Field>
+      <TimeRange start={start} end={end} onChange={(a, b) => { setStart(a); setEnd(b) }} />
+      {own && <button className="btn full soft" onClick={() => { setD(own); setStart(c.time ?? ''); setEnd(classEnd(c) ?? '') }}>{c.time ? tr('Back to {d} at {t}', { d: fmtDay(own), t: c.time }) : tr('Back to {d}', { d: fmtDay(own) })}</button>}
+      <button className="btn full" onClick={() => { update((s) => { const L = s.classes?.find((y) => y.id === id); if (L) rescheduleClass(L, date, d, start, end) }); if (inClasses) closeSheet(); else popSheet() }}>{tr('Save')}</button>
+      {!inClasses && <button className="btn full soft" onClick={() => { closeSheet(); useUi.getState().go('money', 'classes') }}>{tr('Open Classes')}</button>}
+    </Sheet>
+  )
+}
+
 const editClass = (id: string, f: (c: Course) => void) => update((d) => { const c = d.classes?.find((x) => x.id === id); if (c) f(c) })
 
 const ExtraClass = ({ id }: { id: string }) => {

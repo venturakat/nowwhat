@@ -659,7 +659,7 @@ export const uk: Record<string, string> = {
   'Next time — changing it here changes it in Selfcare too.': 'Наступний раз — якщо зміниш тут, зміниться і в «Догляді».',
   'Open in Selfcare': 'Відкрити в «Догляді»',
   'Just this class — the weekly schedule stays as it is.': 'Лише це заняття — розклад на тиждень лишається як є.',
-  'It’s paid for already, so it keeps its date.': 'Його вже оплачено, тож дата не змінюється.',
+  'It’s paid for already — the payment moves with it.': 'Його вже оплачено — оплата переходить разом із ним.',
   'Back to {d} at {t}': 'Повернути на {d} о {t}',
   'Open Classes': 'Відкрити «Заняття»',
   'Just this clean — the schedule stays as it is.': 'Лише це прибирання — розклад лишається як є.',

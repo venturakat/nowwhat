@@ -1,11 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { ClassWhen } from './screens/Classes'
 import { flushSync } from 'react-dom'
 import { update, useSt, useStore } from './store'
 import type { CalEvent, CalKey, State } from './types'
 import { DayWeather, PlaceSheet, placeName } from './weather'
 import {
   addDays, CAT_LABEL, careNext, classBatch, creditSchedule, daysInMonth, fmtCur, fmtDay, fmtWeekday, monthName, nextBuy, nextMonth, pad, parse,
-  prevMonth, diffDays, subDate, taxPays, fmtTax, timeSpan, today, uid, classEnd, classTime, movedAway, toggleClass, rescheduleClass,
+  prevMonth, diffDays, subDate, taxPays, fmtTax, timeSpan, today, uid, classEnd, classTime, movedAway, toggleClass,
   taskGone, tickTask,
 } from './lib'
 import { MODE_HOURS, MODE_NAME, occurrences, onceKey, type Occurrence } from './cleaning'
@@ -403,28 +404,6 @@ const CareWhen = ({ id }: { id: string }) => {
       <TimeRange start={time} end={end} onChange={(a, b) => { setTime(a); setEnd(b) }} />
       <button className="btn full" disabled={!d} onClick={() => { update((s) => { const y = s.selfcare?.find((z) => z.id === id); if (y) { y.next = d; y.time = time || undefined; y.endTime = (time && end) || undefined } }); popSheet() }}>{tr('Save')}</button>
       <button className="btn full soft" onClick={() => { closeSheet(); useUi.getState().go('money', 'selfcare') }}>{tr('Open in Selfcare')}</button>
-    </Sheet>
-  )
-}
-
-// one class: another day or time, just this once (the weekly schedule stays as it is)
-const ClassWhen = ({ id, date }: { id: string; date: string }) => {
-  const st = useSt()
-  const c = st.classes?.find((x) => x.id === id)
-  const [d, setD] = useState(date)
-  const [start, setStart] = useState(c?.times?.[date]?.start ?? c?.time ?? '')
-  const [end, setEnd] = useState(c?.times?.[date] ? c.times[date].end ?? '' : c ? classEnd(c) ?? '' : '')
-  if (!c) return null
-  const paid = c.pays.some((p) => p.dates.includes(date))
-  const own = c.moved?.[date]
-  return (
-    <Sheet title={c.name} onBack={popSheet}>
-      <span className="t15 muted">{tr('Just this class — the weekly schedule stays as it is.')}{paid ? ' ' + tr('It’s paid for already, so it keeps its date.') : ''}</span>
-      <Field label="Date"><input className="input" type="date" value={d} disabled={paid} onChange={(e) => setD(e.target.value || date)} /></Field>
-      <TimeRange start={start} end={end} onChange={(a, b) => { setStart(a); setEnd(b) }} />
-      {own && <button className="btn full soft" onClick={() => { setD(own); setStart(c.time ?? ''); setEnd(classEnd(c) ?? '') }}>{c.time ? tr('Back to {d} at {t}', { d: fmtDay(own), t: c.time }) : tr('Back to {d}', { d: fmtDay(own) })}</button>}
-      <button className="btn full" onClick={() => { update((s) => { const L = s.classes?.find((y) => y.id === id); if (L) rescheduleClass(L, date, d, start, end) }); popSheet() }}>{tr('Save')}</button>
-      <button className="btn full soft" onClick={() => { closeSheet(); useUi.getState().go('money', 'classes') }}>{tr('Open Classes')}</button>
     </Sheet>
   )
 }

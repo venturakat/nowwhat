@@ -1014,7 +1014,7 @@ export const es: Record<string, string> = {
   "Next time — changing it here changes it in Selfcare too.": "Próxima vez — si la cambiás acá, también cambia en Cuidado personal.",
   "Open in Selfcare": "Abrir en Cuidado personal",
   "Just this class — the weekly schedule stays as it is.": "Solo esta clase — el horario semanal queda igual.",
-  "It’s paid for already, so it keeps its date.": "Ya está pagada, así que mantiene su fecha.",
+  "It’s paid for already — the payment moves with it.": "Ya está pagada: el pago pasa con ella.",
   "Back to {d} at {t}": "Volver al {d} a las {t}",
   "Open Classes": "Abrir Clases",
   "Just this clean — the schedule stays as it is.": "Solo esta limpieza — el plan queda igual.",

@@ -920,7 +920,7 @@ export const toggleClass = (L: Course, d: string) => {
   if (L.extra.includes(d) && !off && !L.moved?.[d]) L.extra = L.extra.filter((y) => y !== d)
   else L.skips = off ? L.skips.filter((y) => y !== d) : [...L.skips, d]
 }
-// move one class to another day and/or time (the weekly schedule stays as it is)
+// move one class to another day and/or time (the weekly schedule stays as it is; a paid one stays paid)
 export const rescheduleClass = (L: Course, d: string, to: string, start: string, end: string) => {
   if (to !== d) {
     const own = L.moved?.[d] ?? (L.extra.includes(d) ? undefined : d) // the class's own scheduled date (extras have none)
@@ -931,6 +931,7 @@ export const rescheduleClass = (L: Course, d: string, to: string, start: string,
     if (own && to === own) L.skips = L.skips.filter((x) => x !== own) // back on its own day
     else { if (!L.extra.includes(to)) L.extra.push(to); if (own) (L.moved ??= {})[to] = own }
     if (L.times?.[d]) delete L.times[d]
+    for (const p of L.pays) p.dates = p.dates.map((x) => (x === d ? to : x)).sort() // a paid class takes its payment along
   }
   if (!start || (start === (L.time ?? '') && (end || '') === (classEnd(L) ?? ''))) { if (L.times) delete L.times[to] }
   else (L.times ??= {})[to] = { start, end: end || undefined }
