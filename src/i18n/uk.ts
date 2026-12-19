@@ -661,6 +661,7 @@ export const uk: Record<string, string> = {
   'Just this class — the weekly schedule stays as it is.': 'Лише це заняття — розклад на тиждень лишається як є.',
   'It’s paid for already — the payment moves with it.': 'Його вже оплачено — оплата переходить разом із ним.',
   'Back to {d} at {t}': 'Повернути на {d} о {t}',
+  'Cancel this class': 'Скасувати це заняття',
   'Open Classes': 'Відкрити «Заняття»',
   'Just this clean — the schedule stays as it is.': 'Лише це прибирання — розклад лишається як є.',
   'A {m} takes about {n} hour.|A {m} takes about {n} hours.': '{m} триває приблизно {n} годину.|{m} триває приблизно {n} години.|{m} триває приблизно {n} годин.',

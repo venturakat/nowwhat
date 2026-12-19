@@ -95,6 +95,7 @@ const ClassBlock = ({ c }: { c: Course }) => {
 const PaidAhead = ({ c, next }: { c: Course; next?: string }) => {
   const t = today()
   const paid = new Set(c.pays.flatMap((p) => p.dates))
+  const away = movedAway(c)
   const last = [...paid].sort().pop()
   if (!last || last < t) return null
   const end = last.slice(0, 7)
@@ -102,25 +103,29 @@ const PaidAhead = ({ c, next }: { c: Course; next?: string }) => {
   for (let mk = t.slice(0, 7); mk <= end; mk = addDays(`${mk}-28`, 7).slice(0, 7)) {
     if (next && mk >= next) break // that month still has something to pay: its list shows the paid ones too
     const from = mk === t.slice(0, 7) ? t : `${mk}-01`
-    const dates = classDates(c, from, `${mk}-${pad(daysInMonth(+mk.slice(0, 4), +mk.slice(5, 7)))}`).filter((d) => paid.has(d))
+    const to = `${mk}-${pad(daysInMonth(+mk.slice(0, 4), +mk.slice(5, 7)))}`
+    const dates = [...classDates(c, from, to), ...c.skips.filter((d) => d >= from && d <= to && !away.has(d))].filter((d) => paid.has(d)).sort()
     if (dates.length) months.push([mk, dates])
   }
   return (
     <>
       {months.map(([mk, dates]) => (
         <List key={mk} title={tr('{x} in {m}', { x: c.name, m: monthName(mk, true) })}>
-          {dates.map((d) => (
-            <Row key={d} dot={C.ok} title={fmtWeekday(d)}
-              meta={[classTime(c, d), c.moved?.[d] ? tr('moved from {d}', { d: fmtDay(c.moved[d]) }) : c.extra.includes(d) && tr('extra'), tr('paid')].filter(Boolean).join(' · ')}
-              onClick={() => openSheet(<ClassWhen id={c.id} date={d} inClasses />)} />
-          ))}
+          {dates.map((d) => {
+            const off = c.skips.includes(d)
+            return (
+              <Row key={d} dot={off ? C.line : C.ok} done={off} title={fmtWeekday(d)}
+                meta={[classTime(c, d), c.moved?.[d] ? tr('moved from {d}', { d: fmtDay(c.moved[d]) }) : c.extra.includes(d) && tr('extra'), tr('paid'), off && tr('cancelled')].filter(Boolean).join(' · ')}
+                onClick={off ? () => editClass(c.id, (L) => toggleClass(L, d)) : () => openSheet(<ClassWhen id={c.id} date={d} inClasses />)} />
+            )
+          })}
         </List>
       ))}
     </>
   )
 }
 
-// every scheduled class of the month; tapping one cancels it (or brings it back), a paid one opens its date and time
+// every scheduled class of the month; tapping one cancels it (or brings it back), a paid one opens its date and time (and Cancel this class: it stays paid)
 const MonthClasses = ({ c, month }: { c: Course; month: string }) => {
   const paid = new Set(c.pays.flatMap((p) => p.dates))
   const away = movedAway(c)
@@ -133,8 +138,8 @@ const MonthClasses = ({ c, month }: { c: Course; month: string }) => {
         const isPaid = paid.has(d)
         return (
           <Row key={d} dot={isPaid ? C.ok : off ? C.line : C.money} done={off} title={fmtWeekday(d)}
-            meta={[classTime(c, d), c.moved?.[d] ? tr('moved from {d}', { d: fmtDay(c.moved[d]) }) : c.extra.includes(d) && tr('extra'), isPaid ? tr('paid') : off ? tr('cancelled') : d < today() ? tr('had it') : ''].filter(Boolean).join(' · ')}
-            onClick={isPaid ? () => openSheet(<ClassWhen id={c.id} date={d} inClasses />) : () => editClass(c.id, (L) => toggleClass(L, d))} />
+            meta={[classTime(c, d), c.moved?.[d] ? tr('moved from {d}', { d: fmtDay(c.moved[d]) }) : c.extra.includes(d) && tr('extra'), isPaid && off ? tr('paid') + ' · ' + tr('cancelled') : isPaid ? tr('paid') : off ? tr('cancelled') : d < today() ? tr('had it') : ''].filter(Boolean).join(' · ')}
+            onClick={isPaid && !off ? () => openSheet(<ClassWhen id={c.id} date={d} inClasses />) : () => editClass(c.id, (L) => toggleClass(L, d))} />
         )
       })}
     </>
@@ -158,6 +163,7 @@ export const ClassWhen = ({ id, date, inClasses }: { id: string; date: string; i
       <TimeRange start={start} end={end} onChange={(a, b) => { setStart(a); setEnd(b) }} />
       {own && <button className="btn full soft" onClick={() => { setD(own); setStart(c.time ?? ''); setEnd(classEnd(c) ?? '') }}>{c.time ? tr('Back to {d} at {t}', { d: fmtDay(own), t: c.time }) : tr('Back to {d}', { d: fmtDay(own) })}</button>}
       <button className="btn full" onClick={() => { update((s) => { const L = s.classes?.find((y) => y.id === id); if (L) rescheduleClass(L, date, d, start, end) }); if (inClasses) closeSheet(); else popSheet() }}>{tr('Save')}</button>
+      {inClasses && paid && <button className="btn full soft" onClick={() => { editClass(id, (L) => { if (!L.skips.includes(date)) L.skips.push(date) }); closeSheet() }}>{tr('Cancel this class')}</button>}
       {!inClasses && <button className="btn full soft" onClick={() => { closeSheet(); useUi.getState().go('money', 'classes') }}>{tr('Open Classes')}</button>}
     </Sheet>
   )

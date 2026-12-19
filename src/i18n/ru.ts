@@ -1016,6 +1016,7 @@ export const ru: Record<string, string> = {
   "Just this class — the weekly schedule stays as it is.": "Только это занятие — расписание на неделю остаётся как есть.",
   "It’s paid for already — the payment moves with it.": "Оно уже оплачено — оплата переходит вместе с ним.",
   "Back to {d} at {t}": "Вернуть на {d} в {t}",
+  "Cancel this class": "Отменить это занятие",
   "Open Classes": "Открыть «Занятия»",
   "Just this clean — the schedule stays as it is.": "Только эта уборка — расписание остаётся как есть.",
   "A {m} takes about {n} hour.|A {m} takes about {n} hours.": "{m} занимает примерно {n} час.|{m} занимает примерно {n} часа.|{m} занимает примерно {n} часов.",

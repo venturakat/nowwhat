@@ -1016,6 +1016,7 @@ export const es: Record<string, string> = {
   "Just this class — the weekly schedule stays as it is.": "Solo esta clase — el horario semanal queda igual.",
   "It’s paid for already — the payment moves with it.": "Ya está pagada: el pago pasa con ella.",
   "Back to {d} at {t}": "Volver al {d} a las {t}",
+  "Cancel this class": "Cancelar esta clase",
   "Open Classes": "Abrir Clases",
   "Just this clean — the schedule stays as it is.": "Solo esta limpieza — el plan queda igual.",
   "A {m} takes about {n} hour.|A {m} takes about {n} hours.": "{m}: lleva más o menos {n} hora.|{m}: lleva más o menos {n} horas.|{m}: lleva más o menos {n} horas.",
