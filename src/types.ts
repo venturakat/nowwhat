@@ -356,7 +356,9 @@ export interface Subscription {
   name: string
   amount: number
   currency: Currency
-  day: number // day of the month it's charged
+  day: number // day of the month it's charged (monthly)
+  every?: 'month' | 'year' // unset = monthly
+  date?: string // yearly: renewal date (only its month and day count)
   paused?: boolean
 }
 

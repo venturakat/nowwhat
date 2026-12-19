@@ -224,7 +224,7 @@ export const autoLines = (st: State, p: PeriodInfo): AutoLine[] => {
     if (cr.length) out.push({ id: done ? 'credits-paid' : 'credits', label: tr('Credits'), amount: cr.reduce((a, x) => a + x.pln, 0), date: cr.map((x) => x.dates[0]).sort()[0], meta: creditMeta(cr.flatMap((x) => x.dates)), kind: 'credit', paid: done || undefined })
   }
   // subscriptions charged in this half, as one line
-  const subs = (st.settings.subsFrom && p.key < st.settings.subsFrom ? [] : st.subscriptions ?? []).filter((x) => !x.paused).map((x) => ({ x, d: subDate(x, p.month) })).filter(({ d }) => d >= p.start && d <= p.end)
+  const subs = (st.settings.subsFrom && p.key < st.settings.subsFrom ? [] : st.subscriptions ?? []).filter((x) => !x.paused).map((x) => ({ x, d: subDate(x, p.month) })).filter((y): y is { x: Subscription; d: string } => !!y.d && y.d >= p.start && y.d <= p.end)
   // the ones whose day has passed are paid
   for (const done of [true, false]) {
     const g = subs.filter(({ d }) => (d < t) === done)
@@ -830,13 +830,24 @@ export const fillCurs = (d: State, cur = d.settings.mainCur) => {
 }
 
 // ---------- subscriptions ----------
-export const subDate = (sub: Subscription, mk: string) => {
+export const isYearly = (sub: Subscription) => sub.every === 'year' && !!sub.date
+// the charge date in month mk (yearly ones: only in their renewal month, else undefined)
+export const subDate = (sub: Subscription, mk: string): string | undefined => {
   const [y, m] = mk.split('-').map(Number)
+  if (isYearly(sub)) {
+    const [, sm, sd] = sub.date!.split('-').map(Number)
+    return sm === m ? `${mk}-${pad(Math.min(sd, daysInMonth(y, m)))}` : undefined
+  }
   return `${mk}-${pad(Math.min(sub.day, daysInMonth(y, m)))}`
 }
-export const nextSubDate = (sub: Subscription, t = today()) => {
-  const d = subDate(sub, t.slice(0, 7))
-  return d >= t ? d : subDate(sub, nextMonth(t.slice(0, 7)))
+export const nextSubDate = (sub: Subscription, t = today()): string => {
+  if (isYearly(sub)) {
+    const y = Number(t.slice(0, 4)), sm = sub.date!.slice(5, 7)
+    const d = subDate(sub, `${y}-${sm}`)!
+    return d >= t ? d : subDate(sub, `${y + 1}-${sm}`)!
+  }
+  const d = subDate(sub, t.slice(0, 7))!
+  return d >= t ? d : subDate(sub, nextMonth(t.slice(0, 7)))!
 }
 
 // numbers typed by hand: "12,50", "12.50", "1 234,5", "1.234,56" -> number (undefined if empty / not a number)

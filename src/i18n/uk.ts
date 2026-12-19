@@ -205,7 +205,7 @@ export const uk: Record<string, string> = {
   'New credit': 'Новий кредит', 'Monthly payment, number of payments and first date are needed': 'Потрібні щомісячний платіж, кількість платежів і дата першого', '{n} subscription|{n} subscriptions': '{n} підписка|{n} підписки|{n} підписок',
   'Every month': 'Щомісяця', '{a} in the 1st fortnight · {b} in the 2nd · already in your budget': '{a} у першому періоді · {b} у другому · вже в бюджеті', '{d} of the month': '{d} числа',
   '+ Add a subscription': '+ Додати підписку', 'Other currencies are converted with today’s rate (Settings › Currencies).': 'Інші валюти перераховуються за сьогоднішнім курсом (Налаштування › Валюти).', 'next charge': 'наступне списання',
-  'Add what you pay for monthly.': 'Додай те, за що платиш щомісяця.', 'New subscription': 'Нова підписка', 'Charged on day of the month': 'День списання (число місяця)',
+  'Add what you pay for monthly or yearly.': 'Додай те, за що платиш щомісяця чи щороку.', 'New subscription': 'Нова підписка', 'Renewal date': 'Дата продовження', 'Day of the month': 'Число місяця', 'Plus {x} a year in yearly ones': 'Плюс {x} на рік за річні', 'In your budget in the month each one renews': 'У бюджеті в місяці, коли кожна продовжується',
   '{n} planned buy · from Supplies|{n} planned buys · from Supplies': '{n} запланована покупка · із Запасів|{n} заплановані покупки · із Запасів|{n} запланованих покупок · із Запасів', 'for {x}': 'за {x}', 'monthly fee': 'щомісячна оплата',
   'expected': 'очікується', 'Q{q} {y}': '{q} кв. {y}', 'h': 'год',
   'Every {n} week|Every {n} weeks': 'Кожен {n} тиждень|Кожні {n} тижні|Кожні {n} тижнів', 'Every {n} day|Every {n} days': 'Кожен {n} день|Кожні {n} дні|Кожні {n} днів', '{n} time|{n} times': '{n} раз|{n} рази|{n} разів',

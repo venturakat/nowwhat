@@ -120,7 +120,7 @@ export const calItems = (st: State, from: string, to: string): Item[] => {
   }
   if (on.subs) for (const s of st.subscriptions.filter((x) => !x.paused)) for (const mk of monthsIn(from, to)) {
     const d = subDate(s, mk)
-    if (d >= from && d <= to) out.push({ id: `sub-${s.id}-${d}`, date: d, title: s.name, meta: `${tr('Subscription')} · ${fmtCur(s.amount, s.currency)}`, dot: C.money, go: ['money', 'subs'] })
+    if (d && d >= from && d <= to) out.push({ id: `sub-${s.id}-${d}`, date: d, title: s.name, meta: `${tr('Subscription')} · ${fmtCur(s.amount, s.currency)}`, dot: C.money, go: ['money', 'subs'] })
   }
   if (on.credits) for (const c of st.credits ?? []) for (const x of creditSchedule(c)) {
     if (x.date >= from && x.date <= to) out.push({ id: `cr-${c.id}-${x.n}`, date: x.date, title: c.name, meta: `${tr('Credit · payment {n} of {c}', { n: x.n, c: c.count })} · ${fmtCur(x.amount, c.currency)}`, dot: C.money, done: x.date < t, go: ['money', 'credits'] })
