@@ -154,7 +154,7 @@ const Budget = () => {
   const autoRow = (a: (typeof autoOut)[number]) => (
     <Row key={a.id} dot={a.kind === 'supplies' ? C.supplies : a.kind === 'care' ? C.closet : C.money} title={a.label} meta={a.meta} trail={fmt(a.amount)} onClick={() => a.kind === 'supplies' ? useUi.getState().go('supplies', a.id.replace('sup-', '')) : useUi.getState().go('money', a.kind === 'tax' ? 'taxes' : a.kind === 'subs' ? 'subs' : a.kind === 'care' ? 'selfcare' : a.kind === 'lessons' ? 'classes' : 'credits')} />
   )
-  const bought = s.items.filter((i) => i.kind === 'expense' && isBought(i))
+  const bought = s.items.filter((i) => i.kind === 'expense' && isBought(i)).reverse().sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''))
   const boughtSum = bought.reduce((a, i) => a + toMain(st.settings, i.amount, i.currency, i.date ?? s.info.end), 0)
   // newest date first; within a day, last added on top (new spends are pushed to the end of st.spends; sort is stable)
   const spends = st.spends.filter((x) => x.date >= s.info.start && x.date <= s.info.end).reverse().sort((a, b) => b.date.localeCompare(a.date))
