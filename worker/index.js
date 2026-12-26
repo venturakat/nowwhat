@@ -12,6 +12,7 @@ const MAX_AHEAD = 100 * 86400e3
 const cors = { 'access-control-allow-origin': APP, 'access-control-allow-methods': 'GET, PUT, DELETE', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400' }
 const reply = (body, status = 200) => new Response(body === null ? null : JSON.stringify(body), { status, headers: { ...cors, 'content-type': 'application/json' } })
 const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+const short = async (text) => b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))
 const b64s = (o) => b64(new TextEncoder().encode(JSON.stringify(o)))
 
 const readBody = (text) => {
@@ -72,9 +73,18 @@ export class Box extends DurableObject {
     // one that's due this very moment is still on its way out: keep it
     const now = Date.now()
     const due = ((await this.ctx.storage.get('items')) ?? []).filter((x) => x.at <= now && x.at > now - LATE)
+    // ...and don't take it a second time from the new list (its text is encrypted anew, so only the time tells)
+    const sentTo = (await this.ctx.storage.get('sentTo')) ?? 0
+    const fresh = items.filter((x) => x.at > sentTo && !due.some((d) => d.at === x.at))
     await this.ctx.storage.delete('times') // the older format
-    await this.store([...due, ...items], endpoint)
+    await this.store([...due, ...fresh], endpoint)
+    await (await this.phone(endpoint)).claim(this.ctx.id.toString())
   }
+
+  // one box per push address remembers which phone box is the current one, so a left-over box never sends as well
+  async phone(endpoint) { return this.env.BOX.getByName('e:' + (await short(endpoint))) }
+  async claim(id) { await this.ctx.storage.put('owner', id) }
+  async owner() { return this.ctx.storage.get('owner') }
 
   async store(items, endpoint) {
     await this.ctx.storage.put(endpoint ? { endpoint, items } : { items })
@@ -96,17 +106,21 @@ export class Box extends DurableObject {
       const x = items[0]
       if (!endpoint || !x) return
       if (x.at > Date.now()) return storage.setAlarm(x.at)
+      const me = this.ctx.id.toString()
+      const owner = await (await this.phone(endpoint)).owner()
+      if (owner && owner !== me) { console.log('left-over box cleared', me.slice(0, 6)); return this.clear() }
       if (x.at > Date.now() - LATE) {
         const authorization = await this.env.BOX.getByName('vapid').sign(new URL(endpoint).origin)
         const res = await fetch(endpoint, {
           method: 'POST', body: Uint8Array.from(atob(x.data), (c) => c.charCodeAt(0)),
           headers: { authorization, ttl: '43200', urgency: 'high', 'content-encoding': 'aes128gcm', 'content-type': 'application/octet-stream' }
         })
-        console.log('push', res.status, res.ok ? '' : (await res.text()).slice(0, 200))
+        console.log('push', res.status, 'box', me.slice(0, 6), 'phone', (await short(endpoint)).slice(0, 6), 'due', new Date(x.at).toISOString(), res.ok ? '' : (await res.text()).slice(0, 200))
         // the phone switched notifications off or removed the app
         if (res.status === 404 || res.status === 410) return this.clear()
         if (res.status === 429 || res.status >= 500) throw new Error('push service ' + res.status)
       }
+      await storage.put('sentTo', x.at)
       // read again: the list may have been replaced while the push was on its way
       await this.store(((await storage.get('items')) ?? []).filter((y) => y.at !== x.at || y.data !== x.data))
     }
