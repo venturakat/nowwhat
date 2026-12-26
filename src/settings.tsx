@@ -1,5 +1,5 @@
 import { exportJson, importJson, update, useSt, useStore } from './store'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { C, Field, Icon, List, popSheet, pushSheet, Row, Sheet, toast } from './ui'
 import { FormSheet } from './form'
 import { seed } from './seed'
@@ -9,6 +9,7 @@ import { uid, fmtCur, allCurrencies, autoProtein, curName, curOptions, curSign, 
 import type { RateSrc, State, TaxEvery, TaxKind, TaxLine, TaxRule, ZusYear } from './types'
 import { LAG_NAME, defaultPayDay, applyPreset, EVERY_NAME, KIND_NAME, PLACEHOLDERS, PRESETS, RULE_NAME, type PresetKey } from './taxes'
 import { LANGS, resolveLang, tr } from './i18n'
+import { PUSH_URL, pushOff, pushOn, pushState, pushTest, type PushState } from './push'
 
 export const SettingsSheet = () => {
   return (
@@ -19,6 +20,7 @@ export const SettingsSheet = () => {
       <DaysCard />
       <AboutCard />
       <TravelCard />
+      {PUSH_URL && <NotificationsCard />}
       <button className="card" style={{ gap: 4 }} onClick={() => pushSheet(<BackupSheet />)}>
         <span className="t17">{tr('Backup')}</span>
         <span className="t14 muted">{tr('Save a backup file, restore one, or start fresh')}</span>
@@ -37,6 +39,38 @@ const LanguageCard = () => {
         {LANGS.map(([k, l]) => <button key={k} type="button" className={'chip' + (pick === k ? ' on' : '')} onClick={() => update((d) => { d.settings.lang = k })}>{l}</button>)}
       </div>
     </div>
+  )
+}
+
+const NotificationsCard = () => (
+  <button className="card" style={{ gap: 4 }} onClick={() => pushSheet(<NotificationsSheet />)}>
+    <span className="t17">{tr('Notifications')}</span>
+    <span className="t14 muted">{tr('Reminders on this phone')}</span>
+  </button>
+)
+
+const NotificationsSheet = () => {
+  const [state, setState] = useState<PushState>()
+  const [busy, setBusy] = useState(false)
+  useEffect(() => { pushState().then(setState, () => setState('none')) }, [])
+  const run = async (job: () => Promise<unknown>) => {
+    setBusy(true)
+    try { await job() } catch { toast(tr('That didn’t work — check the internet and try again')) }
+    setState(await pushState().catch((): PushState => 'none'))
+    setBusy(false)
+  }
+  return (
+    <Sheet title="Notifications" full onBack={popSheet}>
+      <span className="t15 muted">{tr('The texts stay on this phone. The reminder server only knows when to nudge it.')}</span>
+      {state === 'install' && <span className="t15">{tr('Add the app to the Home Screen and open it from there to switch notifications on.')}</span>}
+      {state === 'blocked' && <span className="t15">{tr('Notifications are blocked. Allow them for this app in the phone’s settings.')}</span>}
+      {state === 'none' && <span className="t15">{tr('This browser can’t show notifications.')}</span>}
+      {state === 'off' && <button className="btn" disabled={busy} onClick={() => run(pushOn)}>{tr('Turn on notifications')}</button>}
+      {state === 'on' && <>
+        <button className="btn" disabled={busy} onClick={() => run(async () => { await pushTest(tr('Test reminder'), tr('Notifications work.')); toast(tr('Coming in a minute — you can close the app')) })}>{tr('Send a test')}</button>
+        <button className="btn soft" disabled={busy} onClick={() => run(pushOff)}>{tr('Turn off notifications')}</button>
+      </>}
+    </Sheet>
   )
 }
 

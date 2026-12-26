@@ -87,7 +87,13 @@ Wardrobe («Мої речі») / To buy / Outfits / Travel. Saved («Збере�
 - Period tracking: `settings.period {on, cycle (15–60, default 28; `periodCycle`), days (1–10, default 5; `periodDays`), phases}`, `State.periodStarts: string[]` (NOT `State.periods` = budget periods). Predictions = latest start + n × cycle (`predictedPeriods`). Pink `#E8798F` dot, "Period · First day" / "Period · Predicted"; `PeriodEdit` (predicted → "It started on this day"; logged → change date / two-tap Delete). Settings › Calendar `PeriodSettings`: switch, First day of last period, Cycle length, Period length, Show cycle phases. Phases from the latest start ≤ day: Menstrual (1–period length), Follicular, Ovulation (cycle − 14 ± 1), Luteal; meta "Day N of C · words · next period date".
 
 ## Settings
-Language, Currencies, Taxes, Budget & shopping days, About you, Travel necessities, Calendar, Backup (own page; Erase everything there, keeps the language).
+Language, Currencies, Taxes, Budget & shopping days, About you, Travel necessities, Notifications, Calendar, Backup (own page; Erase everything there, keeps the language).
+
+## Notifications
+- Server = Cloudflare Worker `worker/` (`nowwhat-push`, deployed by hand: `cd worker && npx wrangler@4 deploy`; not part of the GitHub deploy). One Durable Object per phone holds only the push address and a list of times; its alarm sends an EMPTY push at each time. Box "vapid" makes and keeps the signing key (don't delete the Worker: every phone would have to turn notifications on again). `GET /key`, `PUT` / `DELETE /d/<32 hex id>`; CORS only for the app's origin.
+- Phone: `src/push.ts` (`PUSH_URL`, empty = the Settings card is hidden; `pushOn/Off/Test`, `pushState`) keeps reminders `{id, at, title, body}` in IndexedDB under `now-what-reminders`, outside the app state and backups. `public/push-sw.js` (pulled into the generated service worker via workbox `importScripts`) shows the ones that are due on a push and removes them.
+- iPhone: only in the app opened from the Home Screen (iOS 16.4+); permission must be asked straight after a tap; every push must show something.
+- So far only the test reminder (Settings › Notifications › Send a test).
 
 ## Brand
 - Logo: "doom pile" sign + lowercase wordmark "now what" (no ?) in Commissioner Bold, never translated. Paths in `src/logo.tsx` (`LOGO_PATHS`: 5 sign + 7 wordmark paths, viewBox 0 0 280 47, outlined at 52.67px so `<Logo size={N}>` letters = an N px title; default 38.5 = `.h1`; baseline y 45). `.h1 .logo` margin 0 0 2.22px. Splash uses `LOGO_PATHS.slice(5)` (viewBox -10 -70 300 187, wipe width 225).

@@ -6,3 +6,4 @@ dist
 Claude outputs/
 CLAUDE.local.md
 .claude/settings.local.json
+.wrangler/

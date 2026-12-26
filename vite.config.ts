@@ -25,7 +25,7 @@ export default defineConfig({
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
         ]
       },
-      workbox: { globPatterns: ['**/*.{js,css,html,png,woff2,svg}'] }
+      workbox: { globPatterns: ['**/*.{js,css,html,png,woff2,svg}'], globIgnores: ['push-sw.js'], importScripts: ['push-sw.js'] }
     })
   ]
 })
