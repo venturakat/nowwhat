@@ -894,4 +894,11 @@ export const uk: Record<string, string> = {
   'Test reminder': 'Пробне нагадування',
   'Notifications work.': 'Сповіщення працюють.',
   'Coming in a minute — you can close the app': 'Прийде за хвилину — застосунок можна закрити',
+  'Off': 'Вимкнено',
+  '15 min before': 'За 15 хв',
+  '1 hour before': 'За годину',
+  '2 hours before': 'За 2 години',
+  'The day before': 'За день',
+  'Appointments': 'Зустрічі',
+  'Appointments without a time: remind at': 'Зустрічі без часу: нагадати о',
 }

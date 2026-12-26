@@ -9,11 +9,13 @@ import { App } from './App'
 import { hydrate, update } from './store'
 import { ensureFees, purgeTasks } from './lib'
 import { startRates } from './rates'
+import { startReminders } from './reminders'
 import { startSheetSwipe, startSwipe } from './swipe'
 
 hydrate().then(() => {
   update((d) => { ensureFees(d); purgeTasks(d) })
   startRates()
+  startReminders()
   startSwipe()
   startSheetSwipe()
   // a new month adds the next fixed fee

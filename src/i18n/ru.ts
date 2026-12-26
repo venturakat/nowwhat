@@ -1249,4 +1249,11 @@ export const ru: Record<string, string> = {
   "Test reminder": "Пробное напоминание",
   "Notifications work.": "Уведомления работают.",
   "Coming in a minute — you can close the app": "Придёт через минуту — приложение можно закрыть",
+  "Off": "Выключено",
+  "15 min before": "За 15 мин",
+  "1 hour before": "За час",
+  "2 hours before": "За 2 часа",
+  "The day before": "За день",
+  "Appointments": "Встречи",
+  "Appointments without a time: remind at": "Встречи без времени: напомнить в",
 }

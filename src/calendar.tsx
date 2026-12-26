@@ -7,7 +7,7 @@ import { DayWeather, PlaceSheet, placeName } from './weather'
 import {
   addDays, CAT_LABEL, careNext, classBatch, creditSchedule, daysInMonth, fmtCur, fmtDay, fmtWeekday, monthName, nextBuy, nextMonth, pad, parse,
   prevMonth, diffDays, subDate, taxPays, fmtTax, timeSpan, today, uid, classEnd, classTime, movedAway, toggleClass,
-  taskGone, tickTask,
+  taskGone, tickTask, dayIn, eventDates, monthsIn,
 } from './lib'
 import { MODE_HOURS, MODE_NAME, occurrences, onceKey, type Occurrence } from './cleaning'
 import { moveOcc } from './screens/Cleaning'
@@ -42,37 +42,6 @@ interface Item {
   event?: CalEvent
   edit?: () => ReactNode // opens its own editor (changes go straight to the tab)
 }
-
-const monthsIn = (from: string, to: string) => {
-  const out: string[] = []
-  for (let m = from.slice(0, 7); m <= to.slice(0, 7); m = nextMonth(m)) out.push(m)
-  return out
-}
-const dayIn = (mk: string, day: number) => `${mk}-${pad(Math.min(day, daysInMonth(+mk.slice(0, 4), +mk.slice(5, 7))))}`
-
-// own appointments, repeats included
-const eventDates = (e: CalEvent, from: string, to: string) => {
-  if (!e.repeat) return e.date >= from && e.date <= to ? [e.date] : []
-  const out: string[] = []
-  const d0 = parse(e.date)
-  const n = Math.max(1, Math.round(e.every || 1))
-  if (e.repeat === 'week' || e.repeat === 'day') {
-    const step = (e.repeat === 'week' ? 7 : 1) * n
-    let d = e.date
-    if (d < from) d = addDays(d, Math.ceil((parse(from).getTime() - d0.getTime()) / 86400000 / step) * step)
-    for (; d <= to; d = addDays(d, step)) if (d >= from) out.push(d)
-  } else {
-    const m0 = d0.getFullYear() * 12 + d0.getMonth()
-    for (const mk of monthsIn(from, to)) {
-      if (e.repeat === 'year' && +mk.slice(5, 7) !== d0.getMonth() + 1) continue
-      if (e.repeat === 'month' && ((+mk.slice(0, 4) * 12 + +mk.slice(5, 7) - 1) - m0) % n) continue
-      const d = dayIn(mk, d0.getDate())
-      if (d >= e.date && d >= from && d <= to) out.push(d)
-    }
-  }
-  return out
-}
-
 
 // Period tracking: first days you logged (or confirmed) plus predictions every cycle after the latest one
 const PERIOD = '#E8798F'

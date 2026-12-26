@@ -1249,4 +1249,11 @@ export const es: Record<string, string> = {
   "Test reminder": "Recordatorio de prueba",
   "Notifications work.": "Las notificaciones funcionan.",
   "Coming in a minute — you can close the app": "Llega en un minuto — podés cerrar la app",
+  "Off": "No",
+  "15 min before": "15 min antes",
+  "1 hour before": "1 hora antes",
+  "2 hours before": "2 horas antes",
+  "The day before": "El día antes",
+  "Appointments": "Citas",
+  "Appointments without a time: remind at": "Citas sin hora: avisar a las",
 }
