@@ -7,6 +7,7 @@ import { planReminders, type Reminder } from './push'
 // What to remind about. Rebuilt whenever the data changes and each time the app opens, so moved or
 // deleted things correct themselves; AHEAD = how long reminders keep coming if the app isn't opened.
 const AHEAD = 60
+const CARRY = 14 // the same for unfinished tasks, which come back every day until ticked
 const MAX = 250 // the server takes 300
 
 // minutes before, several allowed; [] = off
@@ -46,14 +47,36 @@ export const buildReminders = (st: State, now = Date.now()): Reminder[] => {
       out.push({ id: `ev-${e.id}-${d}-${n}`, at, title: e.title, body: line(dayWord(at, d, e.time), timeSpan(e.time, e.end), e.note) })
   }
 
-  // Parking lot: only tasks with a date; those without a time come together, one notification a day
-  const tasks = (st.tasks ?? []).filter((x) => !x.doneAt && x.date && x.date >= from && x.date <= to)
-  for (const x of tasks.filter((y) => y.time)) for (const [n, at] of moments(st.settings, 'tasks', x.date!, x.time))
-    out.push({ id: `task-${x.id}-${n}`, at, title: x.text, body: line(dayWord(at, x.date!, x.time), timeSpan(x.time, x.end)) })
-  for (const d of new Set(tasks.filter((y) => !y.time).map((y) => y.date!))) {
-    const names = tasks.filter((y) => !y.time && y.date === d).map((y) => y.text)
-    for (const [n, at] of moments(st.settings, 'tasks', d))
-      out.push({ id: `tasks-${d}-${n}`, at, title: names.length > 1 ? tr('Parking lot') : names[0], body: line(dayWord(at, d), names.length > 1 ? names.join(', ') : '') })
+  // Parking lot: only tasks with a date. An unfinished one rolls on day by day, as in the calendar, and so do its reminders.
+  // Those without a time come together, one notification a day.
+  const tasks = (st.tasks ?? []).filter((x) => !x.doneAt && x.date)
+  const before = notifyBefore(st.settings, 'tasks')
+  // on later days: no "the day before" (it would double up with that day's own); if that's all that's on, at its time
+  const again = (d: string, time?: string): [number, number][] => {
+    if (!before.length) return []
+    const same = moments(st.settings, 'tasks', d, time).filter(([n]) => n !== 1440)
+    return same.length ? same : [[0, moment(d, time || notifyAt(st.settings))]]
+  }
+  for (let i = 0; i <= AHEAD; i++) {
+    const d = addDays(from, i)
+    const own = tasks.filter((x) => x.date === d)
+    const late = i <= CARRY ? tasks.filter((x) => x.date! < d) : []
+    for (const x of own) if (x.time) for (const [n, at] of moments(st.settings, 'tasks', d, x.time))
+      out.push({ id: `task-${x.id}-${d}-${n}`, at, title: x.text, body: line(dayWord(at, d, x.time), timeSpan(x.time, x.end)) })
+    for (const x of late) if (x.time) for (const [n, at] of again(d, x.time))
+      out.push({ id: `task-${x.id}-${d}-${n}`, at, title: x.text, body: line(tr('overdue'), timeSpan(x.time, x.end)) })
+    // no time: by moment, so today's and the carried ones share a notification
+    const at: Record<number, { own: string[]; late: string[] }> = {}
+    const ownNames = own.filter((x) => !x.time).map((x) => x.text), lateNames = late.filter((x) => !x.time).map((x) => x.text)
+    if (ownNames.length) for (const [, t] of moments(st.settings, 'tasks', d)) (at[t] ??= { own: [], late: [] }).own = ownNames
+    if (lateNames.length) for (const [, t] of again(d)) (at[t] ??= { own: [], late: [] }).late = lateNames
+    for (const [k, g] of Object.entries(at)) {
+      const t = +k, one = g.own.length + g.late.length === 1
+      out.push({
+        id: `tasks-${d}-${t}`, at: t, title: one ? [...g.own, ...g.late][0] : tr('Parking lot'),
+        body: one ? (g.own.length ? dayWord(t, d) : tr('overdue')) : line(g.own.length ? `${dayWord(t, d)}: ${g.own.join(', ')}` : '', g.late.length ? `${tr('overdue')}: ${g.late.join(', ')}` : '')
+      })
+    }
   }
   return out.filter((r) => r.at > now).sort((a, b) => a.at - b.at).slice(0, MAX)
 }
