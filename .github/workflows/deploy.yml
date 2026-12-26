@@ -21,6 +21,16 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      # the shared version: branch `stable`, published under /nowwhat/stable/
+      - uses: actions/checkout@v4
+        with:
+          ref: stable
+          path: stable
+      - run: npm ci && npm run build
+        working-directory: stable
+        env:
+          SHARED: '1'
+      - run: cp -r stable/dist dist/stable
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

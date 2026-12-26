@@ -19,6 +19,11 @@ Katya's phone-first, ADHD-friendly daily hub PWA. Public repo github.com/ventura
 - Push to `main` when the check passes and Katya asked for the change; she tests on her phone after the deploy.
 - Deploy status: `curl -s "https://api.github.com/repos/venturakat/nowwhat/actions/runs?per_page=1"`. If deploy-pages fails with "Deployment failed, try again later", push an empty commit (`--allow-empty`).
 
+## Shared version (`stable`)
+- Other people use https://venturakat.github.io/nowwhat/stable/, built from branch `stable`; Katya's own app is the root address, built from `main`. Every deploy runs from `main` and builds both (GitHub Pages lets only `main` publish).
+- Never move `stable` unless Katya asks ("update the shared version"): `git push origin origin/main:stable` (after a fetch), then re-deploy with an empty commit on `main`. One fix only: cherry-pick it onto `stable`, push, then the same empty commit.
+- Don't delete the `stable` branch (the deploy fails without it) or change either address (people's data is tied to it).
+
 ## iCloud offloading
 The Mac copy sits in iCloud-synced Documents; macOS may evict files (reads fail with "Resource deadlock avoided", tsc says "File not found"). Fix: open/download the files (Finder › Download Now), or set the GitHub folder to Keep Downloaded.
 
