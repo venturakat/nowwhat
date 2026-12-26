@@ -1256,4 +1256,7 @@ export const es: Record<string, string> = {
   "The day before": "El día antes",
   "Appointments": "Citas",
   "Without a time: remind at": "Sin hora: avisar a las",
+  "On the day": "Ese día",
+  "3 days before": "3 días antes",
+  "Payments (subscriptions, credits, classes)": "Pagos (suscripciones, créditos, clases)",
 }

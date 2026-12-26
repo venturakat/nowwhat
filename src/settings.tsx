@@ -51,16 +51,17 @@ const NotificationsCard = () => (
 )
 
 const BEFORE: [number, string][] = [[15, '15 min before'], [60, '1 hour before'], [120, '2 hours before'], [1440, 'The day before']]
+const DAYS_BEFORE: [number, string][] = [[0, 'On the day'], [1440, 'The day before'], [4320, '3 days before']] // things without a time
 
 // how early to remind: several can be on, Off clears them
-const BeforePills = ({ label, kind }: { label: string; kind: NotifyKind }) => {
+const BeforePills = ({ label, kind, items = BEFORE }: { label: string; kind: NotifyKind; items?: [number, string][] }) => {
   const on = notifyBefore(useSt().settings, kind)
   const set = (xs: number[]) => update((d) => { d.settings = { ...d.settings, notify: { ...d.settings.notify, [kind]: xs } } })
   return (
     <Field label={label}>
       <div className="seg">
         <button type="button" className={'chip' + (on.length ? '' : ' on')} onClick={() => set([])}>{tr('Off')}</button>
-        {BEFORE.map(([n, l]) => <button key={n} type="button" aria-pressed={on.includes(n)} className={'chip' + (on.includes(n) ? ' on' : '')} onClick={() => set(on.includes(n) ? on.filter((x) => x !== n) : [...on, n])}>{tr(l)}</button>)}
+        {items.map(([n, l]) => <button key={n} type="button" aria-pressed={on.includes(n)} className={'chip' + (on.includes(n) ? ' on' : '')} onClick={() => set(on.includes(n) ? on.filter((x) => x !== n) : [...on, n])}>{tr(l)}</button>)}
       </div>
     </Field>
   )
@@ -88,7 +89,9 @@ const NotificationsSheet = () => {
       {state === 'on' && <>
         <BeforePills label="Appointments" kind="events" />
         <BeforePills label="Parking lot" kind="tasks" />
-        {(notifyBefore(s, 'events').length > 0 || notifyBefore(s, 'tasks').length > 0) && <Field label="Without a time: remind at"><input className="input" type="time" value={notifyAt(s)} onChange={(e) => setNotify({ at: e.target.value || undefined })} /></Field>}
+        <BeforePills label="Taxes" kind="taxes" items={DAYS_BEFORE} />
+        <BeforePills label="Payments (subscriptions, credits, classes)" kind="payments" items={DAYS_BEFORE} />
+        {(['events', 'tasks', 'taxes', 'payments'] as const).some((k) => notifyBefore(s, k).length > 0) && <Field label="Without a time: remind at"><input className="input" type="time" value={notifyAt(s)} onChange={(e) => setNotify({ at: e.target.value || undefined })} /></Field>}
         <button className="btn" disabled={busy} onClick={() => run(async () => { await pushTest(tr('Test reminder'), tr('Notifications work.')); await refreshReminders(); toast(tr('Coming in a minute — you can close the app')) })}>{tr('Send a test')}</button>
         <button className="btn soft" disabled={busy} onClick={() => run(pushOff)}>{tr('Turn off notifications')}</button>
       </>}

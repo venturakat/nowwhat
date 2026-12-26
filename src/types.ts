@@ -90,7 +90,7 @@ export interface Settings {
   calendar?: Partial<Record<CalKey, boolean>> // what the calendar shows from the tabs (all off until chosen)
   weather?: Place // the calendar's forecast is for here
   weatherOff?: boolean // no weather block in the calendar
-  notify?: { events?: number | number[]; tasks?: number[]; at?: string } // notifications: minutes before an appointment / a dated Parking lot task, several allowed (unset = 60, [] = off, 1440 = the day before; a single number, -1 = off, is the older form), HH:MM for ones without a time (unset = 09:00)
+  notify?: { events?: number | number[]; tasks?: number[]; taxes?: number[]; payments?: number[]; at?: string } // notifications: minutes before an appointment / a dated Parking lot task / a tax pay day / another payment (0 = on the day), several allowed (unset = 60, [] = off, 1440 = the day before; a single number, -1 = off, is the older form), HH:MM for ones without a time (unset = 09:00)
   folds?: Record<string, boolean> // Money › Budget blocks: true = open, false = folded (missing = the block's default)
   setup?: string[] // Today › Fresh start buttons already tapped ('backup' | 'currencies' | 'taxes'); all three = block gone
   period?: { on?: boolean; cycle?: number; days?: number; phases?: boolean } // period tracking: cycle length in days (28 if unset), period length in days (5 if unset), cycle phase block on the calendar's day

@@ -1,5 +1,5 @@
 import type { State } from './types'
-import { addDays, eventDates, parse, timeSpan, today, ymd } from './lib'
+import { addDays, classBatch, creditSchedule, diffDays, eventDates, fmtCur, fmtDay, fmtTax, monthsIn, parse, paysPerClass, subDate, taxPays, timeSpan, today, ymd } from './lib'
 import { tr } from './i18n'
 import { useStore } from './store'
 import { planReminders, type Reminder } from './push'
@@ -11,8 +11,9 @@ const CARRY = 14 // the same for unfinished tasks, which come back every day unt
 const MAX = 250 // the server takes 300
 
 // minutes before, several allowed; [] = off
-export type NotifyKind = 'events' | 'tasks'
-export const notifyBefore = (s: State['settings'], kind: NotifyKind): number[] => [s.notify?.[kind] ?? 60].flat().filter((n) => n >= 0)
+export type NotifyKind = 'events' | 'tasks' | 'taxes' | 'payments'
+const FIRST: Record<NotifyKind, number> = { events: 60, tasks: 60, taxes: 0, payments: 0 } // until chosen
+export const notifyBefore = (s: State['settings'], kind: NotifyKind): number[] => [s.notify?.[kind] ?? FIRST[kind]].flat().filter((n) => n >= 0)
 export const notifyAt = (s: State['settings']) => s.notify?.at || '09:00' // for things without a time
 
 const moment = (date: string, time: string, minusMin = 0) => {
@@ -33,7 +34,13 @@ const moments = (s: State['settings'], kind: NotifyKind, d: string, time?: strin
     ...(time ? sameDay.map((n): [number, number] => [n, moment(d, t, n)]) : sameDay.length ? [[0, moment(d, t)] as [number, number]] : [])
   ]
 }
-const dayWord = (at: number, d: string, time?: string) => (ymd(new Date(at)) < d ? tr('Tomorrow') : time ? '' : tr('Today'))
+const dayWord = (at: number, d: string, time?: string) => {
+  const n = diffDays(ymd(new Date(at)), d)
+  return n > 1 ? fmtDay(d) : n === 1 ? tr('Tomorrow') : time ? '' : tr('Today')
+}
+// things with a day but never a time: how many days before, at the set hour
+const dayMoments = (s: State['settings'], kind: NotifyKind, d: string): [number, number][] =>
+  notifyBefore(s, kind).map((n) => [n, moment(addDays(d, -n / 1440), notifyAt(s))])
 const line = (...xs: (string | undefined)[]) => xs.filter(Boolean).join(' · ')
 
 export const buildReminders = (st: State, now = Date.now()): Reminder[] => {
@@ -78,6 +85,38 @@ export const buildReminders = (st: State, now = Date.now()): Reminder[] => {
       })
     }
   }
+  // Taxes: what's still unpaid, on its pay day; plus the deadline itself if it's still unpaid then
+  const s = st.settings
+  if (notifyBefore(s, 'taxes').length) for (const mk of monthsIn(from, to)) for (const x of taxPays(st, mk)) {
+    if (x.paid || x.left <= 0) continue
+    const what = [tr('for {x}', { x: x.forName }), fmtTax(s, x.left, true)]
+    for (const [n, at] of dayMoments(s, 'taxes', x.pay)) out.push({ id: `tax-${x.pay}-${n}`, at, title: tr('Pay {x}', { x: x.leftName }), body: line(dayWord(at, x.pay), ...what) })
+    if (x.due !== x.pay) out.push({ id: `taxdl-${x.pay}`, at: moment(x.due, notifyAt(s)), title: tr('Tax deadline'), body: line(x.leftName, ...what) })
+  }
+
+  // Payments: subscriptions, credits, classes paid by the month. Those reminded about at one moment for one day share a notification.
+  const pays: { d: string; name: string; alone: string; kind: string; sum: string }[] = []
+  if (notifyBefore(s, 'payments').length) {
+    for (const mk of monthsIn(from, to)) {
+      for (const x of st.subscriptions ?? []) {
+        const d = x.paused ? undefined : subDate(x, mk)
+        if (d) pays.push({ d, name: x.name, alone: x.name, kind: tr('Subscription'), sum: fmtCur(x.amount, x.currency) })
+      }
+      for (const c of st.classes ?? []) {
+        const b = paysPerClass(c) ? undefined : classBatch(st, c, today(), mk)
+        if (b) pays.push({ d: b.due, name: c.name, alone: tr('Pay for {x}', { x: c.name }), kind: '', sum: fmtCur(b.total, c.currency) })
+      }
+    }
+    for (const c of st.credits ?? []) for (const x of creditSchedule(c)) if (x.date >= from && x.date <= to) pays.push({ d: x.date, name: c.name, alone: c.name, kind: tr('Credit payment'), sum: fmtCur(x.amount, c.currency) })
+  }
+  for (const d of new Set(pays.filter((x) => x.d <= to).map((x) => x.d))) {
+    const xs = pays.filter((x) => x.d === d)
+    for (const [n, at] of dayMoments(s, 'payments', d)) out.push({
+      id: `pay-${d}-${n}`, at, title: xs.length > 1 ? tr('Payments') : xs[0].alone,
+      body: xs.length > 1 ? `${dayWord(at, d)}: ${xs.map((x) => `${x.name} ${x.sum}`).join(', ')}` : line(dayWord(at, d), xs[0].kind, xs[0].sum)
+    })
+  }
+
   return out.filter((r) => r.at > now).sort((a, b) => a.at - b.at).slice(0, MAX)
 }
 

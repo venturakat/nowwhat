@@ -901,4 +901,7 @@ export const uk: Record<string, string> = {
   'The day before': 'За день',
   'Appointments': 'Зустрічі',
   'Without a time: remind at': 'Без часу: нагадати о',
+  'On the day': 'У той день',
+  '3 days before': 'За 3 дні',
+  'Payments (subscriptions, credits, classes)': 'Оплати (підписки, кредити, заняття)',
 }
