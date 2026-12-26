@@ -1255,5 +1255,5 @@ export const ru: Record<string, string> = {
   "2 hours before": "За 2 часа",
   "The day before": "За день",
   "Appointments": "Встречи",
-  "Appointments without a time: remind at": "Встречи без времени: напомнить в",
+  "Without a time: remind at": "Без времени: напомнить в",
 }

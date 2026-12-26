@@ -1255,5 +1255,5 @@ export const es: Record<string, string> = {
   "2 hours before": "2 horas antes",
   "The day before": "El día antes",
   "Appointments": "Citas",
-  "Appointments without a time: remind at": "Citas sin hora: avisar a las",
+  "Without a time: remind at": "Sin hora: avisar a las",
 }

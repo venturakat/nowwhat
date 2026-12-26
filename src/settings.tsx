@@ -10,7 +10,7 @@ import type { RateSrc, State, TaxEvery, TaxKind, TaxLine, TaxRule, ZusYear } fro
 import { LAG_NAME, defaultPayDay, applyPreset, EVERY_NAME, KIND_NAME, PLACEHOLDERS, PRESETS, RULE_NAME, type PresetKey } from './taxes'
 import { LANGS, resolveLang, tr } from './i18n'
 import { PUSH_URL, pushOff, pushOn, pushState, pushTest, type PushState } from './push'
-import { notifyAt, notifyBefore, refreshReminders } from './reminders'
+import { notifyAt, notifyBefore, refreshReminders, type NotifyKind } from './reminders'
 
 export const SettingsSheet = () => {
   return (
@@ -52,10 +52,23 @@ const NotificationsCard = () => (
 
 const BEFORE: [number, string][] = [[15, '15 min before'], [60, '1 hour before'], [120, '2 hours before'], [1440, 'The day before']]
 
+// how early to remind: several can be on, Off clears them
+const BeforePills = ({ label, kind }: { label: string; kind: NotifyKind }) => {
+  const on = notifyBefore(useSt().settings, kind)
+  const set = (xs: number[]) => update((d) => { d.settings = { ...d.settings, notify: { ...d.settings.notify, [kind]: xs } } })
+  return (
+    <Field label={label}>
+      <div className="seg">
+        <button type="button" className={'chip' + (on.length ? '' : ' on')} onClick={() => set([])}>{tr('Off')}</button>
+        {BEFORE.map(([n, l]) => <button key={n} type="button" aria-pressed={on.includes(n)} className={'chip' + (on.includes(n) ? ' on' : '')} onClick={() => set(on.includes(n) ? on.filter((x) => x !== n) : [...on, n])}>{tr(l)}</button>)}
+      </div>
+    </Field>
+  )
+}
+
 const NotificationsSheet = () => {
   const s = useSt().settings
-  const before = notifyBefore(s)
-  const setNotify = (x: { events?: number[]; at?: string }) => update((d) => { d.settings = { ...d.settings, notify: { ...d.settings.notify, ...x } } })
+  const setNotify = (x: { at?: string }) => update((d) => { d.settings = { ...d.settings, notify: { ...d.settings.notify, ...x } } })
   const [state, setState] = useState<PushState>()
   const [busy, setBusy] = useState(false)
   useEffect(() => { pushState().then(setState, () => setState('none')) }, [])
@@ -73,13 +86,9 @@ const NotificationsSheet = () => {
       {state === 'none' && <span className="t15">{tr('This browser can’t show notifications.')}</span>}
       {state === 'off' && <button className="btn" disabled={busy} onClick={() => run(async () => { await pushOn(); await refreshReminders() })}>{tr('Turn on notifications')}</button>}
       {state === 'on' && <>
-        <Field label="Appointments">
-          <div className="seg">
-            <button type="button" className={'chip' + (before.length ? '' : ' on')} onClick={() => setNotify({ events: [] })}>{tr('Off')}</button>
-            {BEFORE.map(([n, l]) => <button key={n} type="button" aria-pressed={before.includes(n)} className={'chip' + (before.includes(n) ? ' on' : '')} onClick={() => setNotify({ events: before.includes(n) ? before.filter((x) => x !== n) : [...before, n] })}>{tr(l)}</button>)}
-          </div>
-        </Field>
-        {before.length > 0 && <Field label="Appointments without a time: remind at"><input className="input" type="time" value={notifyAt(s)} onChange={(e) => setNotify({ at: e.target.value || undefined })} /></Field>}
+        <BeforePills label="Appointments" kind="events" />
+        <BeforePills label="Parking lot" kind="tasks" />
+        {(notifyBefore(s, 'events').length > 0 || notifyBefore(s, 'tasks').length > 0) && <Field label="Without a time: remind at"><input className="input" type="time" value={notifyAt(s)} onChange={(e) => setNotify({ at: e.target.value || undefined })} /></Field>}
         <button className="btn" disabled={busy} onClick={() => run(async () => { await pushTest(tr('Test reminder'), tr('Notifications work.')); await refreshReminders(); toast(tr('Coming in a minute — you can close the app')) })}>{tr('Send a test')}</button>
         <button className="btn soft" disabled={busy} onClick={() => run(pushOff)}>{tr('Turn off notifications')}</button>
       </>}
