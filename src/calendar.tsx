@@ -7,7 +7,7 @@ import { DayWeather, PlaceSheet, placeName } from './weather'
 import {
   addDays, CAT_LABEL, careNext, classBatch, creditSchedule, daysInMonth, fmtCur, fmtDay, fmtWeekday, monthName, nextBuy, nextMonth, pad, parse,
   prevMonth, diffDays, subDate, taxPays, fmtTax, timeSpan, today, uid, classEnd, classTime, movedAway, toggleClass,
-  taskGone, tickTask, dayIn, eventDates, monthsIn,
+  taskGone, tickTask, dayIn, eventDates, monthsIn, travelMeta,
 } from './lib'
 import { MODE_HOURS, MODE_NAME, occurrences, onceKey, type Occurrence } from './cleaning'
 import { moveOcc } from './screens/Cleaning'
@@ -493,7 +493,6 @@ const EventEdit = ({ id, date }: { id?: string; date?: string }) => {
 
 // Travel: one way, or both ways = two linked events (the way back made on Save). Either one opens this card with both dates.
 // after: pages to go back on Save / Delete (0 = opened from Today: close)
-export const travelMeta = (e: CalEvent) => [tr(e.pair ? (e.back ? 'Way back' : 'Way there') : 'Trip'), e.place].filter(Boolean).join(' · ')
 export const TravelEdit = ({ id, date, after = 1 }: { id?: string; date?: string; after?: number }) => {
   const st = useSt()
   const evs = st.events ?? []

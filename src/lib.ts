@@ -1191,3 +1191,6 @@ export const eventDates = (e: CalEvent, from: string, to: string) => {
   }
   return out
 }
+
+// a trip's second line: which way, and where it leaves from
+export const travelMeta = (e: CalEvent) => [tr(e.pair ? (e.back ? 'Way back' : 'Way there') : 'Trip'), e.place].filter(Boolean).join(' · ')

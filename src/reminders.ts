@@ -1,5 +1,5 @@
 import type { State } from './types'
-import { addDays, classBatch, creditSchedule, diffDays, eventDates, fmtCur, fmtDay, fmtTax, monthsIn, parse, paysPerClass, subDate, taxPays, timeSpan, today, ymd } from './lib'
+import { addDays, classBatch, classDates, classEnd, creditSchedule, diffDays, eventDates, fmtCur, fmtDay, fmtTax, monthsIn, parse, paysPerClass, subDate, taxPays, timeSpan, today, travelMeta, ymd } from './lib'
 import { tr } from './i18n'
 import { useStore } from './store'
 import { planReminders, type Reminder } from './push'
@@ -8,11 +8,12 @@ import { planReminders, type Reminder } from './push'
 // deleted things correct themselves; AHEAD = how long reminders keep coming if the app isn't opened.
 const AHEAD = 60
 const CARRY = 14 // the same for unfinished tasks, which come back every day until ticked
+const TRIP_LEAD = 180 // a trip's reminder on the day comes at least this many minutes before it leaves
 const MAX = 250 // the server takes 300
 
 // minutes before, several allowed; [] = off
-export type NotifyKind = 'events' | 'tasks' | 'taxes' | 'payments'
-const FIRST: Record<NotifyKind, number> = { events: 60, tasks: 60, taxes: 0, payments: 0 } // until chosen
+export type NotifyKind = 'events' | 'tasks' | 'taxes' | 'payments' | 'classes' | 'trips'
+const FIRST: Record<NotifyKind, number> = { events: 60, tasks: 60, taxes: 0, payments: 0, classes: 60, trips: 1440 } // until chosen
 export const notifyBefore = (s: State['settings'], kind: NotifyKind): number[] => [s.notify?.[kind] ?? FIRST[kind]].flat().filter((n) => n >= 0)
 export const notifyAt = (s: State['settings']) => s.notify?.at || '09:00' // for things without a time
 
@@ -49,9 +50,23 @@ export const buildReminders = (st: State, now = Date.now()): Reminder[] => {
   const to = addDays(from, AHEAD)
 
   for (const e of st.events ?? []) {
-    if (e.kind === 'travel') continue
+    if (e.kind === 'travel') {
+      // each way on its own; "on the day" comes earlier when it leaves early
+      for (const [n, usual] of dayMoments(st.settings, 'trips', e.date)) {
+        const at = n === 0 && e.time ? Math.min(usual, moment(e.date, e.time, TRIP_LEAD)) : usual
+        out.push({ id: `trip-${e.id}-${e.date}-${n}`, at, title: e.title, body: line(dayWord(at, e.date), timeSpan(e.time, e.end), travelMeta(e)) })
+      }
+      continue
+    }
     for (const d of eventDates(e, from, to)) for (const [n, at] of moments(st.settings, 'events', d, e.time))
       out.push({ id: `ev-${e.id}-${d}-${n}`, at, title: e.title, body: line(dayWord(at, d, e.time), timeSpan(e.time, e.end), e.note) })
+  }
+
+  // cancelled classes are left out, moved ones are at their new time
+  for (const c of st.classes ?? []) for (const d of classDates(c, from, to)) {
+    const own = c.times?.[d], start = own?.start ?? c.time
+    for (const [n, at] of moments(st.settings, 'classes', d, start))
+      out.push({ id: `class-${c.id}-${d}-${n}`, at, title: c.name, body: line(dayWord(at, d, start), timeSpan(start, own ? own.end : classEnd(c)), tr('Class')) })
   }
 
   // Parking lot: only tasks with a date. An unfinished one rolls on day by day, as in the calendar, and so do its reminders.
