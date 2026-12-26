@@ -9,7 +9,8 @@ import { planReminders, type Reminder } from './push'
 const AHEAD = 60
 const MAX = 250 // the server takes 300
 
-export const notifyBefore = (s: State['settings']) => s.notify?.events ?? 60 // minutes; -1 = off
+// minutes before, several allowed; [] = off
+export const notifyBefore = (s: State['settings']): number[] => [s.notify?.events ?? 60].flat().filter((n) => n >= 0)
 export const notifyAt = (s: State['settings']) => s.notify?.at || '09:00' // for things without a time
 
 const moment = (date: string, time: string, minusMin = 0) => {
@@ -23,13 +24,18 @@ export const buildReminders = (st: State, now = Date.now()): Reminder[] => {
   const out: Reminder[] = []
   const from = ymd(new Date(now))
   const before = notifyBefore(st.settings)
-  if (before >= 0) for (const e of st.events ?? []) {
+  if (before.length) for (const e of st.events ?? []) {
     if (e.kind === 'travel') continue
     for (const d of eventDates(e, from, addDays(from, AHEAD))) {
-      const dayBefore = before === 1440
-      const at = dayBefore ? moment(addDays(d, -1), e.time || notifyAt(st.settings)) : e.time ? moment(d, e.time, before) : moment(d, notifyAt(st.settings))
-      const day = ymd(new Date(at)) < d ? tr('Tomorrow') : e.time ? '' : tr('Today')
-      out.push({ id: `ev-${e.id}-${d}`, at, title: e.title, body: [day, timeSpan(e.time, e.end), e.note].filter(Boolean).join(' · ') })
+      const add = (min: number, at: number) => {
+        const day = ymd(new Date(at)) < d ? tr('Tomorrow') : e.time ? '' : tr('Today')
+        out.push({ id: `ev-${e.id}-${d}-${min}`, at, title: e.title, body: [day, timeSpan(e.time, e.end), e.note].filter(Boolean).join(' · ') })
+      }
+      const time = e.time || notifyAt(st.settings)
+      if (before.includes(1440)) add(1440, moment(addDays(d, -1), time))
+      const sameDay = before.filter((n) => n !== 1440)
+      if (e.time) for (const n of sameDay) add(n, moment(d, time, n))
+      else if (sameDay.length) add(0, moment(d, time)) // no time: once that day, however many are chosen
     }
   }
   return out.filter((r) => r.at > now).sort((a, b) => a.at - b.at).slice(0, MAX)

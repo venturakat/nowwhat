@@ -50,11 +50,12 @@ const NotificationsCard = () => (
   </button>
 )
 
-const BEFORE: [number, string][] = [[-1, 'Off'], [15, '15 min before'], [60, '1 hour before'], [120, '2 hours before'], [1440, 'The day before']]
+const BEFORE: [number, string][] = [[15, '15 min before'], [60, '1 hour before'], [120, '2 hours before'], [1440, 'The day before']]
 
 const NotificationsSheet = () => {
   const s = useSt().settings
-  const setNotify = (x: { events?: number; at?: string }) => update((d) => { d.settings = { ...d.settings, notify: { ...d.settings.notify, ...x } } })
+  const before = notifyBefore(s)
+  const setNotify = (x: { events?: number[]; at?: string }) => update((d) => { d.settings = { ...d.settings, notify: { ...d.settings.notify, ...x } } })
   const [state, setState] = useState<PushState>()
   const [busy, setBusy] = useState(false)
   useEffect(() => { pushState().then(setState, () => setState('none')) }, [])
@@ -74,10 +75,11 @@ const NotificationsSheet = () => {
       {state === 'on' && <>
         <Field label="Appointments">
           <div className="seg">
-            {BEFORE.map(([n, l]) => <button key={n} type="button" className={'chip' + (notifyBefore(s) === n ? ' on' : '')} onClick={() => setNotify({ events: n })}>{tr(l)}</button>)}
+            <button type="button" className={'chip' + (before.length ? '' : ' on')} onClick={() => setNotify({ events: [] })}>{tr('Off')}</button>
+            {BEFORE.map(([n, l]) => <button key={n} type="button" aria-pressed={before.includes(n)} className={'chip' + (before.includes(n) ? ' on' : '')} onClick={() => setNotify({ events: before.includes(n) ? before.filter((x) => x !== n) : [...before, n] })}>{tr(l)}</button>)}
           </div>
         </Field>
-        {notifyBefore(s) >= 0 && <Field label="Appointments without a time: remind at"><input className="input" type="time" value={notifyAt(s)} onChange={(e) => setNotify({ at: e.target.value || undefined })} /></Field>}
+        {before.length > 0 && <Field label="Appointments without a time: remind at"><input className="input" type="time" value={notifyAt(s)} onChange={(e) => setNotify({ at: e.target.value || undefined })} /></Field>}
         <button className="btn" disabled={busy} onClick={() => run(async () => { await pushTest(tr('Test reminder'), tr('Notifications work.')); await refreshReminders(); toast(tr('Coming in a minute — you can close the app')) })}>{tr('Send a test')}</button>
         <button className="btn soft" disabled={busy} onClick={() => run(pushOff)}>{tr('Turn off notifications')}</button>
       </>}
