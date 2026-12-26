@@ -93,7 +93,7 @@ const NotificationsSheet = () => {
         <BeforePills label="Parking lot" kind="tasks" />
         <BeforePills label="Taxes" kind="taxes" items={DAYS_BEFORE} />
         <BeforePills label="Payments (subscriptions, credits, classes)" kind="payments" items={DAYS_BEFORE} />
-        {(['events', 'classes', 'trips', 'tasks', 'taxes', 'payments'] as const).some((k) => notifyBefore(s, k).length > 0) && <Field label="Without a time: remind at"><input className="input" type="time" value={notifyAt(s)} onChange={(e) => setNotify({ at: e.target.value || undefined })} /></Field>}
+        <Field label="Without a time: remind at"><input className="input" type="time" value={notifyAt(s)} onChange={(e) => setNotify({ at: e.target.value || undefined })} /></Field>
         <button className="btn" disabled={busy} onClick={() => run(async () => { await pushTest(tr('Test reminder'), tr('Notifications work.')); await refreshReminders(); toast(tr('Coming in a minute — you can close the app')) })}>{tr('Send a test')}</button>
         <button className="btn soft" disabled={busy} onClick={() => run(pushOff)}>{tr('Turn off notifications')}</button>
       </>}

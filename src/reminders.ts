@@ -100,6 +100,21 @@ export const buildReminders = (st: State, now = Date.now()): Reminder[] => {
       })
     }
   }
+  // Deliveries: on their day, late ones every day until ticked (as in the calendar); one notification a day.
+  // Switched off per shipment, not in Settings.
+  const parcels = (st.shipments ?? []).filter((x) => !x.deliveredAt && x.eta && x.remind !== false)
+  for (let i = 0; i <= AHEAD; i++) {
+    const d = addDays(from, i)
+    const own = parcels.filter((x) => x.eta === d), late = i <= CARRY ? parcels.filter((x) => x.eta! < d) : []
+    const all = [...own, ...late], names = (xs: typeof all) => xs.map((x) => x.name).join(', ')
+    if (!all.length) continue
+    out.push({
+      id: `parcels-${d}`, at: moment(d, notifyAt(st.settings)), title: all.length > 1 ? tr('Deliveries') : all[0].name,
+      body: all.length > 1 ? line(own.length ? `${tr('Today')}: ${names(own)}` : '', late.length ? `${tr('overdue')}: ${names(late)}` : '')
+        : line(all[0].courier, own.length ? tr('arrives today') : tr('expected {d}', { d: fmtDay(all[0].eta!) }))
+    })
+  }
+
   // Taxes: what's still unpaid, on its pay day; plus the deadline itself if it's still unpaid then
   const s = st.settings
   if (notifyBefore(s, 'taxes').length) for (const mk of monthsIn(from, to)) for (const x of taxPays(st, mk)) {

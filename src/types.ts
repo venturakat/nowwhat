@@ -411,6 +411,7 @@ export interface Shipment {
   eta?: string // YYYY-MM-DD expected delivery
   deliveredAt?: string // ticked off on this day (stays visible until the day ends)
   supplyId?: ID // came from marking a supply bought
+  remind?: false // no notification for this one (unset = reminded on its day)
 }
 
 export interface Credit {

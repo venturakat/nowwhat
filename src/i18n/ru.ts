@@ -1260,4 +1260,5 @@ export const ru: Record<string, string> = {
   "3 days before": "За 3 дня",
   "Payments (subscriptions, credits, classes)": "Оплаты (подписки, кредиты, занятия)",
   "Trips": "Поездки",
+  "Remind me on the day": "Напомнить в этот день",
 }

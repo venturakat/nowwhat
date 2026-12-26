@@ -61,12 +61,13 @@ export const ShipmentSheet = ({ id, eta: etaFor, back }: { id?: string; eta?: st
   const [name, setName] = useState(x?.name ?? '')
   const [courier, setCourier] = useState(x?.courier ?? 'InPost')
   const [eta, setEta] = useState(x?.eta ?? etaFor ?? addDays(today(), 2))
+  const [remind, setRemind] = useState(x?.remind !== false)
   const save = () => {
     if (!name.trim()) return
     update((d) => {
       d.shipments ??= []
       const y = d.shipments.find((z) => z.id === id)
-      const data = { name: name.trim(), courier: courier.trim(), eta: eta || undefined }
+      const data = { name: name.trim(), courier: courier.trim(), eta: eta || undefined, remind: remind ? undefined : (false as const) }
       if (y) Object.assign(y, data)
       else d.shipments.push({ id: uid(), ...data })
     })
@@ -77,6 +78,10 @@ export const ShipmentSheet = ({ id, eta: etaFor, back }: { id?: string; eta?: st
       <Field label="What’s coming"><input className="input" autoFocus={!x} value={name} placeholder={tr('Cat litter')} onChange={(e) => setName(e.target.value)} /></Field>
       <Field label="Courier"><CourierPick value={courier} onChange={setCourier} /></Field>
       <Field label="Delivery date"><input className="input" type="date" value={eta} onChange={(e) => setEta(e.target.value)} /></Field>
+      {!!eta && <button type="button" className="row" role="checkbox" aria-checked={remind} style={{ gap: 12, padding: '4px 0' }} onClick={() => setRemind(!remind)}>
+        <span className="t15 grow" style={{ textAlign: 'left' }}>{tr('Remind me on the day')}</span>
+        <Check on={remind} />
+      </button>}
       <button className="btn full" disabled={!name.trim()} onClick={save}>{tr('Save')}</button>
       {x && !x.deliveredAt && <button className="btn full soft" onClick={() => { update((d) => { const y = d.shipments!.find((z) => z.id === id)!; y.deliveredAt = today() }); done() }}>{tr('Delivered')}</button>}
       {x && <button className="btn full soft" onClick={() => { update((d) => { d.shipments = d.shipments!.filter((z) => z.id !== id) }); done() }}>{tr('Delete')}</button>}
