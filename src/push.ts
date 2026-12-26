@@ -4,7 +4,7 @@ import { encryptPush } from './webpush'
 // Notifications: the server (worker/) knows this phone's push address, WHEN to send, and the texts
 // only as encrypted by this phone (webpush.ts), which it can't read; public/push-sw.js shows them.
 // Everything here is per phone, so it's kept outside the app's state (and out of backups).
-export const PUSH_URL: string = 'https://nowwhat-push.nowwhathub.workers.dev'
+export const PUSH_URL: string = 'https://nowwhat-push.venturakat.workers.dev'
 
 export type Reminder = { id: string; at: number; title: string; body: string }
 const TEST = 'now-what-push-test'
