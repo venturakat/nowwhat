@@ -1239,7 +1239,7 @@ export const es: Record<string, string> = {
   "Notifications": "Notificaciones",
   "Reminders on this phone": "Recordatorios en este celu",
   "That didn’t work — check the internet and try again": "No funcionó — revisá internet y probá de nuevo",
-  "The texts stay on this phone. The reminder server only knows when to nudge it.": "Los textos quedan en este celu. El servidor de recordatorios solo sabe cuándo avisarle.",
+  "The reminder server only knows when to send. The texts are encrypted on this phone, so it can’t read them.": "El servidor de recordatorios solo sabe cuándo enviar. Los textos se cifran en este celu, así que no puede leerlos.",
   "Add the app to the Home Screen and open it from there to switch notifications on.": "Agregá la app a la pantalla de inicio y abrila desde ahí para activar las notificaciones.",
   "Notifications are blocked. Allow them for this app in the phone’s settings.": "Las notificaciones están bloqueadas. Permitilas para esta app en los ajustes del celu.",
   "This browser can’t show notifications.": "Este navegador no puede mostrar notificaciones.",

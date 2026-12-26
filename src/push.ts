@@ -1,12 +1,14 @@
-import { del, get, set, update } from 'idb-keyval'
+import { del, get, set } from 'idb-keyval'
+import { encryptPush } from './webpush'
 
-// Notifications: the server (worker/) knows only this phone's push address and WHEN to nudge it;
-// the texts stay in this phone's storage and are read by public/push-sw.js.
+// Notifications: the server (worker/) knows this phone's push address, WHEN to send, and the texts
+// only as encrypted by this phone (webpush.ts), which it can't read; public/push-sw.js shows them.
 // Everything here is per phone, so it's kept outside the app's state (and out of backups).
 export const PUSH_URL: string = 'https://nowwhat-push.nowwhathub.workers.dev'
 
 export type Reminder = { id: string; at: number; title: string; body: string }
-const LIST = 'now-what-reminders'
+const TEST = 'now-what-push-test'
+const LIST = 'now-what-reminders' // plain texts kept here before; only removed now
 const ID = 'now-what-push-id'
 
 export type PushState = 'on' | 'off' | 'blocked' | 'install' | 'none'
@@ -31,14 +33,19 @@ const call = async (path: string, init?: RequestInit) => {
 
 // what the server was last told, so it's only called when something changed (and once a day / app start)
 let sent = ''
-const sync = async (day = '') => {
-  const [sub, id] = await Promise.all([subscription(), get<string>(ID)])
+const send = async (list: Reminder[], day: string) => {
+  const [sub, id, test] = await Promise.all([subscription(), get<string>(ID), get<Reminder>(TEST)])
   if (!sub || !id) throw new Error('not subscribed')
-  const list = (await get<Reminder[]>(LIST)) ?? []
-  const body = JSON.stringify({ endpoint: sub.endpoint, times: [...new Set(list.map((r) => r.at))] })
-  if (day && sent === day + body) return
-  await call('/d/' + id, { method: 'PUT', headers: { 'content-type': 'application/json' }, body, keepalive: true })
-  if (day) sent = day + body
+  const now = Date.now()
+  const all = [...(test ? [test] : []), ...list].filter((r) => r.at > now)
+  const plain = day + sub.endpoint + JSON.stringify(all)
+  if (sent === plain) return
+  const p256dh = new Uint8Array(sub.getKey('p256dh')!), auth = new Uint8Array(sub.getKey('auth')!)
+  const items = await Promise.all(all.map(async ({ id, at, title, body }) => ({ at, data: await encryptPush(JSON.stringify({ id, title: title.slice(0, 200), body: body.slice(0, 500) }), p256dh, auth) })))
+  const body = JSON.stringify({ endpoint: sub.endpoint, items })
+  // keepalive: finishes even if the app is closed straight away (browsers allow it up to 64 KB)
+  await call('/d/' + id, { method: 'PUT', headers: { 'content-type': 'application/json' }, body, keepalive: body.length < 60000 })
+  sent = plain
 }
 
 // one at a time, so an older list never overwrites a newer one
@@ -51,14 +58,7 @@ const inTurn = <T,>(job: () => Promise<T>) => {
 
 export const planReminders = (build: () => Reminder[], day: string) => inTurn(async () => {
   if (!PUSH_URL || (await pushState()) !== 'on') return
-  const fresh = build()
-  const now = Date.now()
-  // past ones stay only if they were waiting and haven't been shown yet (push-sw.js takes shown ones off the list)
-  await update<Reminder[]>(LIST, (old = []) => [
-    ...old.filter((r) => r.id === 'test'),
-    ...fresh.filter((r) => r.at > now || old.some((o) => o.id === r.id && o.at === r.at))
-  ])
-  await sync(day)
+  await send(build(), day)
 })
 
 export const pushOn = async (): Promise<PushState> => {
@@ -70,19 +70,15 @@ export const pushOn = async (): Promise<PushState> => {
   await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key })
   if (!(await get(ID))) await set(ID, [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join(''))
   sent = ''
-  await sync()
   return 'on'
 }
 
 export const pushOff = async () => {
   const id = await get<string>(ID)
   await (await subscription())?.unsubscribe()
-  await Promise.all([del(ID), del(LIST)])
+  await Promise.all([del(ID), del(LIST), del(TEST)])
   // if this fails, the server drops the phone itself after its next push is refused
   if (id) await call('/d/' + id, { method: 'DELETE' }).catch(() => {})
 }
 
-export const pushTest = (title: string, body: string) => inTurn(async () => {
-  await update<Reminder[]>(LIST, (old = []) => [...old.filter((r) => r.id !== 'test'), { id: 'test', at: Date.now() + 60e3, title, body }])
-  await sync()
-})
+export const pushTest = (title: string, body: string) => set(TEST, { id: 'test', at: Date.now() + 60e3, title, body })

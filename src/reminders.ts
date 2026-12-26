@@ -8,7 +8,6 @@ import { planReminders, type Reminder } from './push'
 // deleted things correct themselves; AHEAD = how long reminders keep coming if the app isn't opened.
 const AHEAD = 60
 const MAX = 250 // the server takes 300
-const LATE = 12 * 3600e3 // one that was due while the phone was off may still come this much later
 
 export const notifyBefore = (s: State['settings']) => s.notify?.events ?? 60 // minutes; -1 = off
 export const notifyAt = (s: State['settings']) => s.notify?.at || '09:00' // for things without a time
@@ -22,7 +21,7 @@ const moment = (date: string, time: string, minusMin = 0) => {
 
 export const buildReminders = (st: State, now = Date.now()): Reminder[] => {
   const out: Reminder[] = []
-  const from = ymd(new Date(now - LATE))
+  const from = ymd(new Date(now))
   const before = notifyBefore(st.settings)
   if (before >= 0) for (const e of st.events ?? []) {
     if (e.kind === 'travel') continue
@@ -33,7 +32,7 @@ export const buildReminders = (st: State, now = Date.now()): Reminder[] => {
       out.push({ id: `ev-${e.id}-${d}`, at, title: e.title, body: [day, timeSpan(e.time, e.end), e.note].filter(Boolean).join(' · ') })
     }
   }
-  return out.filter((r) => r.at > now - LATE).sort((a, b) => a.at - b.at).slice(0, MAX)
+  return out.filter((r) => r.at > now).sort((a, b) => a.at - b.at).slice(0, MAX)
 }
 
 export const refreshReminders = () => planReminders(() => buildReminders(useStore.getState().st), today())

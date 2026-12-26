@@ -884,7 +884,7 @@ export const uk: Record<string, string> = {
   'Notifications': 'Сповіщення',
   'Reminders on this phone': 'Нагадування на цьому телефоні',
   'That didn’t work — check the internet and try again': 'Не вийшло — перевір інтернет і спробуй ще раз',
-  'The texts stay on this phone. The reminder server only knows when to nudge it.': 'Тексти лишаються на цьому телефоні. Сервер нагадувань знає лише, коли його сповістити.',
+  'The reminder server only knows when to send. The texts are encrypted on this phone, so it can’t read them.': 'Сервер нагадувань знає лише, коли надсилати. Тексти шифруються на цьому телефоні, тож прочитати їх він не може.',
   'Add the app to the Home Screen and open it from there to switch notifications on.': 'Додай застосунок на початковий екран і відкрий звідти, щоб увімкнути сповіщення.',
   'Notifications are blocked. Allow them for this app in the phone’s settings.': 'Сповіщення заблоковано. Дозволь їх для цього застосунку в налаштуваннях телефона.',
   'This browser can’t show notifications.': 'Цей браузер не вміє показувати сповіщення.',

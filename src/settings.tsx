@@ -66,7 +66,7 @@ const NotificationsSheet = () => {
   }
   return (
     <Sheet title="Notifications" full onBack={popSheet}>
-      <span className="t15 muted">{tr('The texts stay on this phone. The reminder server only knows when to nudge it.')}</span>
+      <span className="t15 muted">{tr('The reminder server only knows when to send. The texts are encrypted on this phone, so it can’t read them.')}</span>
       {state === 'install' && <span className="t15">{tr('Add the app to the Home Screen and open it from there to switch notifications on.')}</span>}
       {state === 'blocked' && <span className="t15">{tr('Notifications are blocked. Allow them for this app in the phone’s settings.')}</span>}
       {state === 'none' && <span className="t15">{tr('This browser can’t show notifications.')}</span>}
@@ -78,7 +78,7 @@ const NotificationsSheet = () => {
           </div>
         </Field>
         {notifyBefore(s) >= 0 && <Field label="Appointments without a time: remind at"><input className="input" type="time" value={notifyAt(s)} onChange={(e) => setNotify({ at: e.target.value || undefined })} /></Field>}
-        <button className="btn" disabled={busy} onClick={() => run(async () => { await pushTest(tr('Test reminder'), tr('Notifications work.')); toast(tr('Coming in a minute — you can close the app')) })}>{tr('Send a test')}</button>
+        <button className="btn" disabled={busy} onClick={() => run(async () => { await pushTest(tr('Test reminder'), tr('Notifications work.')); await refreshReminders(); toast(tr('Coming in a minute — you can close the app')) })}>{tr('Send a test')}</button>
         <button className="btn soft" disabled={busy} onClick={() => run(pushOff)}>{tr('Turn off notifications')}</button>
       </>}
     </Sheet>

@@ -1239,7 +1239,7 @@ export const ru: Record<string, string> = {
   "Notifications": "Уведомления",
   "Reminders on this phone": "Напоминания на этом телефоне",
   "That didn’t work — check the internet and try again": "Не получилось — проверь интернет и попробуй ещё раз",
-  "The texts stay on this phone. The reminder server only knows when to nudge it.": "Тексты остаются на этом телефоне. Сервер напоминаний знает только, когда его оповестить.",
+  "The reminder server only knows when to send. The texts are encrypted on this phone, so it can’t read them.": "Сервер напоминаний знает только, когда отправлять. Тексты шифруются на этом телефоне, так что прочитать их он не может.",
   "Add the app to the Home Screen and open it from there to switch notifications on.": "Добавь приложение на экран «Домой» и открой оттуда, чтобы включить уведомления.",
   "Notifications are blocked. Allow them for this app in the phone’s settings.": "Уведомления заблокированы. Разреши их для этого приложения в настройках телефона.",
   "This browser can’t show notifications.": "Этот браузер не умеет показывать уведомления.",
