@@ -524,6 +524,7 @@ export interface State {
   credits: Credit[]
   creditsPaid?: { date: string; amount: number; currency: Currency }[] // payments of cleared paid-off credits, so past budgets keep them
   savings?: SavingsAccount[]
+  savingsGone?: SavingsAccount[] // deleted accounts with only their budget moves, so the fortnights keep them
   subscriptions: Subscription[]
   selfcare?: SelfCare[]
   recipes?: Recipe[]

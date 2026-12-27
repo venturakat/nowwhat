@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { update, useSt, useStore } from '../store'
 import type { Currency, SavingsAccount, SavingsMove } from '../types'
-import { conv, curOptions, curSign, fitSize, fmt, fmtCur, fmtDay, parseNum, periodOf, r2, toMain, today, uid } from '../lib'
+import { budgetAccs, conv, deleteAccount, curOptions, curSign, fitSize, fmt, fmtCur, fmtDay, parseNum, periodOf, r2, toMain, today, uid } from '../lib'
 import { closeSheet, List, openSheet, popSheet, pushSheet, Row, Sheet, toast } from '../ui'
 import { FormSheet } from '../form'
 import { tr } from '../i18n'
@@ -167,22 +167,26 @@ const MoveBetween = ({ id }: { id: string }) => {
   )
 }
 
-const MoveEdit = ({ acc, id }: { acc: string; id: string }) => {
-  const a = (useStore.getState().st.savings ?? []).find((x) => x.id === acc)
+// tap on a savings row in the Budget: its account, or just the move when the account has been deleted
+export const openMove = (acc: string, id: string) =>
+  openSheet((useStore.getState().st.savings ?? []).some((x) => x.id === acc) ? <AccountSheet id={acc} /> : <MoveEdit acc={acc} id={id} gone />)
+
+const MoveEdit = ({ acc, id, gone }: { acc: string; id: string; gone?: boolean }) => {
+  const a = budgetAccs(useStore.getState().st).find((x) => x.id === acc)
   const m = a?.moves.find((x) => x.id === id)
   if (!a || !m) return null
   return (
-    <FormSheet title="Edit" initial={{ amount: Math.abs(m.amount), date: m.date, note: m.note, budget: !!m.budget }} onBack={() => popSheet()} full={false} twoTap
+    <FormSheet title={gone ? a.name : 'Edit'} initial={{ amount: Math.abs(m.amount), date: m.date, note: m.note, budget: !!m.budget }} onBack={gone ? undefined : () => popSheet()} full={false} twoTap
       fields={[
         { key: 'amount', label: tr('Amount ({x})', { x: curSign(a.currency) }), type: 'number' },
         { key: 'date', label: 'Date', type: 'date' },
-        { key: 'budget', label: m.amount < 0 ? 'Put it back into that fortnight’s budget' : 'Take it from that fortnight’s budget', type: 'toggle', hide: () => !!m.link },
+        { key: 'budget', label: m.amount < 0 ? 'Put it back into that fortnight’s budget' : 'Take it from that fortnight’s budget', type: 'toggle', hide: () => !!m.link || !!gone },
         { key: 'note', label: 'Note (optional)', type: 'text' }
       ]}
       onSave={(v) => {
         if (!v.amount) return
         update((d) => {
-          const acc0 = (d.savings ?? []).find((y) => y.id === acc)
+          const acc0 = budgetAccs(d).find((y) => y.id === acc)
           const x = acc0?.moves.find((y) => y.id === id)
           if (!acc0 || !x) return
           const n = Math.sign(x.amount || 1) * Math.abs(v.amount)
@@ -201,7 +205,7 @@ const MoveEdit = ({ acc, id }: { acc: string; id: string }) => {
         })
       }}
       onDelete={() => update((d) => {
-        const y = (d.savings ?? []).find((z) => z.id === acc)
+        const y = budgetAccs(d).find((z) => z.id === acc)
         if (y) y.moves = y.moves.filter((z) => z.id !== id)
         // deleting one side of a move between accounts deletes the other side too
         if (m.link) { const o = (d.savings ?? []).find((z) => z.id === m.link!.acc); if (o) o.moves = o.moves.filter((z) => z.id !== m.link!.move) }
@@ -239,10 +243,7 @@ export const AccountEdit = ({ id, back }: { id?: string; back?: boolean }) => {
           else d.savings.push({ id: uid(), ...data, moves: [] })
         })
       }}
-      onDelete={a ? () => { gone = true; update((d) => {
-        d.savings = (d.savings ?? []).filter((y) => y.id !== id)
-        for (const y of d.savings) for (const z of y.moves) if (z.link?.acc === id) delete z.link // moves from/to a deleted account stay, unlinked
-      }) } : undefined}
+      onDelete={a ? () => { gone = true; update((d) => deleteAccount(d, a.id)) } : undefined}
     />
   )
 }

@@ -286,6 +286,19 @@ export const clearPaidOff = (d: State) => {
   }
 }
 
+// ---------- savings ----------
+// accounts whose moves count in the Budget: the current ones and the deleted ones
+export const budgetAccs = (st: State) => [...(st.savings ?? []), ...(st.savingsGone ?? [])]
+// delete an account; its moves from / to the budget are kept aside, so past fortnights don't change
+export const deleteAccount = (d: State, id: string) => {
+  const a = (d.savings ?? []).find((x) => x.id === id)
+  if (!a) return
+  const moves = a.moves.filter((m) => m.budget)
+  if (moves.length) (d.savingsGone ??= []).push({ id: a.id, name: a.name, currency: a.currency, moves })
+  d.savings = d.savings!.filter((x) => x.id !== id)
+  for (const x of d.savings) for (const m of x.moves) if (m.link?.acc === id) delete m.link // moves from/to a deleted account stay, unlinked
+}
+
 export interface PeriodSummary {
   info: PeriodInfo
   items: BudgetItem[]
@@ -313,7 +326,7 @@ export const summarize = (st: State, key: string): PeriodSummary => {
   const fixed = items.filter((i) => i.kind === 'expense').reduce((a, b) => a + pl(b), 0) + auto.filter((a) => !a.income).reduce((a, b) => a + b.amount, 0)
   const spent = st.spends.filter((s) => s.date >= info.start && s.date <= info.end).reduce((a, b) => a + pl(b), 0)
   // moved to savings from this half's budget (positive); taken out of savings back into it (negative) = income
-  const bm = (st.savings ?? []).flatMap((acc) => acc.moves.filter((m) => m.budget && m.date >= info.start && m.date <= info.end).map((m) => toMain(st.settings, m.budget!, m.budgetCur, m.date)))
+  const bm = budgetAccs(st).flatMap((acc) => acc.moves.filter((m) => m.budget && m.date >= info.start && m.date <= info.end).map((m) => toMain(st.settings, m.budget!, m.budgetCur, m.date)))
   const saved = bm.filter((v) => v > 0).reduce((a, v) => a + v, 0)
   const fromSavings = -bm.filter((v) => v < 0).reduce((a, v) => a + v, 0)
   // leftover moved on to the next half: out of this one, into the next one (at the rate of the giving half's last day)
@@ -821,7 +834,7 @@ export const usedCurs = (st: State): Currency[] => {
   for (const x of st.selfcare ?? []) add(x.currency)
   for (const x of st.credits ?? []) add(x.currency)
   for (const x of st.creditsPaid ?? []) add(x.currency)
-  for (const x of st.savings ?? []) add(x.currency)
+  for (const x of budgetAccs(st)) add(x.currency)
   for (const x of st.saved ?? []) add(x.currency)
   for (const x of st.clients) { add(x.cur ?? 'EUR'); add(x.fixedCur) }
   for (const x of st.sessions) add(x.feeCur)
