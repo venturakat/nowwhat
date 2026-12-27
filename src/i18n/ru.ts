@@ -550,7 +550,6 @@ export const ru: Record<string, string> = {
   "{x} planned this fortnight · already in your budget": "{x} запланировано на этот период · уже в бюджете",
   "Nothing planned this fortnight": "На этот период ничего не запланировано",
   "Paused": "На паузе",
-  "{n}× in {m}": "{n}× за {m}",
   "+ Add selfcare": "+ Добавить уход",
   "Planned times go into your budget. Once the day passes, the ones with a time are logged as paid at the usual price.": "Запланированное идёт в бюджет. Когда день проходит, записи со временем отмечаются как оплаченные по обычной цене.", "not booked yet": "ещё не забронировано",
   "Skipped · next time {d}": "Пропущено · в следующий раз {d}",

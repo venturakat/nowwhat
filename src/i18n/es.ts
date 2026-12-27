@@ -550,7 +550,6 @@ export const es: Record<string, string> = {
   "{x} planned this fortnight · already in your budget": "{x} planeado esta quincena · ya está en tu presupuesto",
   "Nothing planned this fortnight": "Nada planeado esta quincena",
   "Paused": "En pausa",
-  "{n}× in {m}": "{n}× en {m}",
   "+ Add selfcare": "+ Agregar cuidado",
   "Planned times go into your budget. Once the day passes, the ones with a time are logged as paid at the usual price.": "Lo planeado va a tu presupuesto. Cuando pasa el día, lo que tiene hora se anota como pagado al precio de siempre.", "not booked yet": "sin reservar",
   "Skipped · next time {d}": "Salteado · próxima vez {d}",

@@ -39,7 +39,7 @@ export const Selfcare = () => {
           const late = diffDays(t, x.next) < 0
           return (
             <Row key={x.id} dot={x.paused ? C.line : late ? C.warn : C.closet} done={x.paused} title={x.name}
-              meta={<>{x.details && <div className="details">{x.details}</div>}{x.paused ? tr('Paused') : `${everyText(x.everyDays)} · ${whenText(x.next, t)}${x.time ? ' ' + tr('at {t}', { t: timeSpan(x.time, x.endTime) ?? '' }) : ''}${month.filter((c) => c.x.id === x.id).length > 1 ? ' · ' + tr('{n}× in {m}', { n: month.filter((c) => c.x.id === x.id).length, m: monthName(mk, true) }) : ''}`}</>}
+              meta={<>{x.details && <div className="details">{x.details}</div>}{x.paused ? tr('Paused') : `${everyText(x.everyDays)} · ${whenText(x.next, t)}${x.time ? ' ' + tr('at {t}', { t: timeSpan(x.time, x.endTime) ?? '' }) : ''}`}</>}
               trail={fmtBoth(st.settings, x.price, x.currency)} onClick={() => openSheet(<CareSheet id={x.id} />)} />
           )
         })}
@@ -108,7 +108,7 @@ const CareSheet = ({ id }: { id: string }) => {
   const st = useSt()
   const x = st.selfcare?.find((y) => y.id === id)
   if (!x) return null
-  const last = careVisits(st, x)[0]?.date ?? x.lastDone
+  const last = careVisits(st, x).length ? undefined : x.lastDone // with visits, the History says it
   return (
     <Sheet title={x.name}>
       {x.details && <div className="t17" style={{ marginTop: -4 }}>{x.details}</div>}
