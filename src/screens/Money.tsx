@@ -6,7 +6,7 @@ import { tr, trn, getLang } from '../i18n'
 import { BOUGHT_RE, budgetAccs, fitSize,
   diffDays, fmt, fmtCur, numText, periodFromKey, parseNum, revenueFromIncome, toMain, fmtClock, fmtDay, fmtHours, hours, monthKey, seriesOf, repeatCopy, sessionMain, ensureFees, isSkipped, fmtSum, needsRate, monthName, nextMonth, periodOf, prevMonth, r2, sessionAmt, sessionCur, shiftPeriod, summarize, taxFor, today, uid,
   setTaxPaid, isZus, zusOn, zusCalc, taxLinesOf, lineEndsIn, taxPays, monthRevenue, periodEnd, partsName, periodLabel, taxPeriod, addMonths, lagOf, dayOf, periodMonths, lineAmounts, curOptions, curSign, fmtTax, usesCosts, costsFor, autoCalc, isPit,
-  lineName
+  lineName, hasRate
 } from '../lib'
 import { C, Chips, closeSheet, Field, Header, Icon, List, openSheet, popSheet, pushSheet, Row, Sheet, toast, registerSubs, useUi } from '../ui'
 import { FormSheet, type FieldDef } from '../form'
@@ -309,21 +309,29 @@ const DeleteRepeat = ({ label, id, pkey }: { label: string; id: string; pkey: st
   )
 }
 
-// footer of Day-to-day spending: spends with the same "what for" and currency become one, dated the day they're merged (two taps)
-const spendKey = (x: { note: string; currency?: Currency; cost?: boolean }) => (x.note || 'Spending').trim().toLowerCase() + '|' + (x.currency ?? '') + (x.cost ? '|cost' : '')
+// footer of Day-to-day spending: spends with the same "what for" become one, dated the day they're merged (two taps).
+// Same currency: stays in it. Different ones: summed in the main currency, each at the rate of its own day
+// (a currency with no rate yet only merges with itself)
+const spendKey = (s: State['settings'], x: State['spends'][number]) => (x.note || 'Spending').trim().toLowerCase() + '|' + (hasRate(s, x.currency ?? s.mainCur) ? '' : x.currency) + (x.cost ? '|cost' : '')
 const MergeSpends = ({ spends, date }: { spends: State['spends']; date: string }) => {
   const [sure, setSure] = useState(false)
+  const s = useStore((z) => z.st.settings)
+  const keyOf = (x: State['spends'][number]) => spendKey(s, x)
   const counts = new Map<string, number>()
-  for (const x of spends) counts.set(spendKey(x), (counts.get(spendKey(x)) ?? 0) + 1)
+  for (const x of spends) counts.set(keyOf(x), (counts.get(keyOf(x)) ?? 0) + 1)
   if (![...counts.values()].some((n) => n > 1)) return null
   const merge = () => {
     const ids = new Set(spends.map((x) => x.id))
     update((d) => {
       const groups = new Map<string, typeof d.spends>()
-      for (const x of d.spends) if (ids.has(x.id) && counts.get(spendKey(x))! > 1) groups.set(spendKey(x), [...(groups.get(spendKey(x)) ?? []), x])
+      for (const x of d.spends) if (ids.has(x.id) && counts.get(keyOf(x))! > 1) groups.set(keyOf(x), [...(groups.get(keyOf(x)) ?? []), x])
       const gone = new Set([...groups.values()].flat().map((x) => x.id))
       d.spends = d.spends.filter((x) => !gone.has(x.id))
-      for (const g of groups.values()) d.spends.push({ id: uid(), amount: Math.round(g.reduce((a, x) => a + x.amount, 0) * 100) / 100, currency: g[0].currency, note: g[0].note, date, ...(g[0].cost ? { cost: true } : {}) })
+      for (const g of groups.values()) {
+        const same = g.every((x) => (x.currency ?? s.mainCur) === (g[0].currency ?? s.mainCur))
+        const sum = g.reduce((a, x) => a + (same ? x.amount : toMain(s, x.amount, x.currency, x.date)), 0)
+        d.spends.push({ id: uid(), amount: Math.round(sum * 100) / 100, currency: same ? g[0].currency : s.mainCur, note: g[0].note, date, ...(g[0].cost ? { cost: true } : {}) })
+      }
     })
     setSure(false)
     toast('Merged')
