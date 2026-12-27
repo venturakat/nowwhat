@@ -299,7 +299,6 @@ export const ru: Record<string, string> = {
   "Taxi": "Такси",
   "Coffee": "Кофе",
   "Movies": "Кино",
-  "Books": "Книги",
   "Gifts": "Подарки",
   "Logged": "Записано",
   "Saved to {x}": "Сохранено: {x}",

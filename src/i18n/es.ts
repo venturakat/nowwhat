@@ -299,7 +299,6 @@ export const es: Record<string, string> = {
   "Taxi": "Taxi",
   "Coffee": "Café",
   "Movies": "Cine",
-  "Books": "Libros",
   "Gifts": "Regalos",
   "Logged": "Anotado",
   "Saved to {x}": "Guardado en {x}",

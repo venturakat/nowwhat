@@ -361,7 +361,7 @@ export const SpendSheet = ({ id, initial }: { id?: string; initial?: any }) => (
     fields={[
       { key: 'amount', label: 'How much', type: 'number' },
       { key: 'currency', label: 'Currency', type: 'select', options: curOptions(useStore.getState().st.settings, initial?.currency) },
-      { key: 'note', label: 'What for (optional)', type: 'text', placeholder: 'coffee, taxi…', suggest: ['Eat out', 'Delivery (food)', 'Taxi', 'Coffee', 'Movies', 'Books', 'Gifts', 'Travel'].map((x) => (x === 'Delivery (food)' && getLang() === 'en' ? 'Delivery' : tr(x))) },
+      { key: 'note', label: 'What for (optional)', type: 'text', placeholder: 'coffee, taxi…', suggest: ['Eat out', 'Delivery (food)', 'Taxi', 'Coffee', 'Movies', 'Meds', 'Clothes', 'Gifts', 'Travel'].map((x) => (x === 'Delivery (food)' && getLang() === 'en' ? 'Delivery' : tr(x))) },
       { key: 'date', label: 'Date', type: 'date' },
       ...(usesCosts(useStore.getState().st.settings) ? [{ key: 'cost', label: 'Business cost (for taxes)?', type: 'toggle' } as const] : [])
     ]}

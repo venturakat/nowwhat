@@ -128,7 +128,7 @@ export const uk: Record<string, string> = {
   'Amount': 'Сума', 'Currency': 'Валюта', 'Counts as business revenue (for taxes)?': 'Рахується як дохід бізнесу (для податків)?',
   'Edit spending': 'Редагувати витрату', 'How much': 'Скільки', 'What for (optional)': 'На що (необовʼязково)',
   'coffee, taxi…': 'кава, таксі…', 'Eat out': 'Ресторани', 'Taxi': 'Таксі',
-  'Coffee': 'Кава', 'Movies': 'Кіно', 'Books': 'Книжки',
+  'Coffee': 'Кава', 'Movies': 'Кіно',
   'Gifts': 'Подарунки', 'Logged': 'Записано', 'Saved to {x}': 'Збережено: {x}',
   'client': 'клієнт', 'No clients yet. Add one in Money → Work → “+ Add client”.': 'Клієнтів поки немає. Додай у Гроші → Робота → «+ Додати клієнта».', 'Client': 'Клієнт',
   'What are you working on?': 'Над чим працюєш?', 'Leave empty to continue “{x}”': 'Залиш порожнім, щоб продовжити «{x}»', 'Start': 'Старт',
