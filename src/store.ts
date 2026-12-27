@@ -5,7 +5,7 @@ import type { BudgetItem, State } from './types'
 import { seed } from './seed'
 import { migrateTaxes, migrateZus } from './taxes'
 import { defaultCleanPlan, defaultCleanTasks, migrateCleanPlan } from './cleaning'
-import { BOUGHT_RE, fillCurs, leftToDurations, logRates, markTaxSince, periodItems, periodOf, setMainCur, syncProjectBuys, today, uid } from './lib'
+import { addDays, BOUGHT_RE, fillCurs, leftToDurations, logRates, markTaxSince, periodItems, periodOf, setMainCur, syncProjectBuys, today, uid } from './lib'
 
 const KEY = 'now-what-state'
 
@@ -175,6 +175,7 @@ export const useStore = create<Store>((set, get) => ({
   update: (recipe) => {
     const d = structuredClone(get().st)
     recipe(d)
+    logCare(d)
     fillCurs(d)
     markTaxSince(d)
     syncProjectBuys(d)
@@ -214,6 +215,24 @@ export const update = (recipe: (d: State) => void) => useStore.getState().update
 export const ensurePeriod = (d: State, key: string) => {
   if (!d.periods[key]) d.periods[key] = { items: periodItems(d, key).items }
   return d.periods[key]
+}
+
+// Selfcare whose day has passed is logged by itself: a paid expense on that day at the usual price, then the next time.
+// Repeats missed in between count only from the last check on (so an old date logs one visit, not a whole series).
+export const logCare = (d: State, t = today()) => {
+  for (const x of d.selfcare ?? []) {
+    if (x.paused || !x.next || x.next >= t) continue
+    const step = Math.max(1, x.everyDays)
+    let day = x.next
+    for (let first = true; day < t; day = addDays(day, step), first = false) {
+      if (!first && !(d.settings.careAuto && day >= d.settings.careAuto)) continue
+      ensurePeriod(d, periodOf(day, d.settings).key).items.push({ id: uid(), kind: 'expense', label: x.name, amount: x.price, currency: x.currency ?? d.settings.mainCur, date: day, oneOff: true, paid: true, care: x.id })
+      x.lastDone = day
+    }
+    x.next = day
+    x.time = undefined; x.endTime = undefined // the booked time was for that visit
+  }
+  d.settings.careAuto = t
 }
 
 export const addIncome = (d: State, key: string, item: Omit<BudgetItem, 'id' | 'kind'>) => {

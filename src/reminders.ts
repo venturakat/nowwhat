@@ -75,15 +75,10 @@ export const buildReminders = (st: State, now = Date.now()): Reminder[] => {
       out.push({ id: `class-${c.id}-${d}-${n}`, at, title: c.name, body: line(dayWord(at, d, start), timeSpan(start, own ? own.end : classEnd(c)), tr('Class')) })
   }
 
-  // Selfcare: only the next time of each is known; not done by then = every day until it's done or moved
+  // Selfcare: only the next time of each is known; once its day passes it's logged by itself
   for (const x of st.selfcare ?? []) if (!x.paused && x.next) {
     if (x.next >= from && x.next <= to) for (const [n, at] of moments(st.settings, 'selfcare', x.next, x.time))
       out.push({ id: `care-${x.id}-${x.next}-${n}`, at, title: x.name, body: line(dayWord(at, x.next, x.time), timeSpan(x.time, x.endTime), tr('Selfcare')) })
-    for (let i = 0; i <= CARRY; i++) {
-      const d = addDays(from, i)
-      if (d > x.next) for (const [n, at] of again(st.settings, 'selfcare', d, x.time))
-        out.push({ id: `care-${x.id}-${d}-${n}`, at, title: x.name, body: line(tr('Selfcare'), tr('overdue')) })
-    }
   }
 
   // birthdays: every year (29 Feb falls on the 28th in other years, as in the calendar)

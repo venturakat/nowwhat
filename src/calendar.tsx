@@ -5,12 +5,13 @@ import { update, useSt, useStore } from './store'
 import type { CalEvent, CalKey, State } from './types'
 import { DayWeather, PlaceSheet, placeName } from './weather'
 import {
-  addDays, CAT_LABEL, careNext, classBatch, creditSchedule, daysInMonth, fmtCur, fmtDay, fmtWeekday, monthName, nextBuy, nextMonth, pad, parse,
+  addDays, CAT_LABEL, careNext, careVisits, classBatch, creditSchedule, daysInMonth, fmtCur, fmtDay, fmtWeekday, monthName, nextBuy, nextMonth, pad, parse,
   prevMonth, diffDays, subDate, taxPays, fmtTax, timeSpan, today, uid, classEnd, classTime, movedAway, toggleClass,
   taskGone, tickTask, dayIn, eventDates, monthsIn, travelMeta,
 } from './lib'
 import { MODE_HOURS, MODE_NAME, occurrences, onceKey, type Occurrence } from './cleaning'
 import { moveOcc } from './screens/Cleaning'
+import { CareHistory, skipCare, VisitEdit } from './screens/Selfcare'
 import { getLang, monthNames, tr, trn, weekdayNames } from './i18n'
 import { C, Check, closeSheet, Field, Header, Icon, List, openSheet, popSheet, pushSheet, Row, Sheet, TimeRange, toast, useUi, type Tab as UiTab } from './ui'
 import { ShipmentSheet } from './screens/Shipments'
@@ -117,11 +118,12 @@ export const calItems = (st: State, from: string, to: string): Item[] => {
     }
   }
   if (on.selfcare) {
-    // only the next time of each (the one date the Selfcare tab keeps); overdue ones sit on today
+    // past visits stay on their days; ahead, only the next time of each (the one date the Selfcare tab keeps)
+    for (const v of careVisits(st)) if (v.date >= from && v.date <= to) out.push({ id: `visit-${v.id}`, date: v.date, title: v.label, meta: `${tr('Selfcare')} · ${fmtCur(v.amount, v.currency)}`, dot: C.closet, go: ['money', 'selfcare'], edit: () => <VisitEdit id={v.id} /> })
     for (const x of st.selfcare ?? []) {
       if (x.paused) continue
       const d = careNext(x, t)
-      if (d >= from && d <= to) out.push({ id: `care-${x.id}`, date: d, title: x.name, time: timeSpan(x.time, x.endTime), meta: x.next < t ? `${tr('Selfcare')} · ${tr('overdue')}` : tr('Selfcare'), dot: C.closet, go: ['money', 'selfcare'], edit: () => <CareWhen id={x.id} /> })
+      if (d >= from && d <= to) out.push({ id: `care-${x.id}`, date: d, title: x.name, time: timeSpan(x.time, x.endTime), meta: tr('Selfcare'), dot: C.closet, go: ['money', 'selfcare'], edit: () => <CareWhen id={x.id} /> })
     }
   }
   if (on.shopping) {
@@ -372,6 +374,8 @@ const CareWhen = ({ id }: { id: string }) => {
       <Field label="Date"><input className="input" type="date" value={d} onChange={(e) => setD(e.target.value)} /></Field>
       <TimeRange start={time} end={end} onChange={(a, b) => { setTime(a); setEnd(b) }} />
       <button className="btn full" disabled={!d} onClick={() => { update((s) => { const y = s.selfcare?.find((z) => z.id === id); if (y) { y.next = d; y.time = time || undefined; y.endTime = (time && end) || undefined } }); popSheet() }}>{tr('Save')}</button>
+      <button className="btn full soft" onClick={() => { skipCare(id); popSheet() }}>{tr('Skip this time')}</button>
+      <CareHistory x={x} />
       <button className="btn full soft" onClick={() => { closeSheet(); useUi.getState().go('money', 'selfcare') }}>{tr('Open in Selfcare')}</button>
     </Sheet>
   )

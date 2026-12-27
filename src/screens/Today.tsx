@@ -101,10 +101,10 @@ const things = (st: State): Thing[] => {
     if (lb && t >= addDays(lb.due, -3))
       out.push({ id: `lessons-${c.id}-${lb.due}`, dot: C.money, title: tr('Pay for {x}', { x: c.name }), meta: [trn(lb.dates.length, '{n} class', '{n} classes'), lb.paid !== undefined && classPayIn(c) !== st.settings.mainCur ? fmtPay(lb.paid, classPayIn(c)) : '', tr(lb.due < t ? 'since {d}' : 'by {d}', { d: fmtDay(lb.due) })].filter(Boolean).join(' · '), trail: fmt(lb.pln), go: () => go('money', 'classes') })
   }
-  // selfcare: from the day before until a week overdue
+  // selfcare: the day before and on the day
   for (const x of (st.selfcare ?? []).filter((x) => !x.paused)) {
     const n = diffDays(t, x.next)
-    if (n <= 1 && n >= -7) out.push({ id: `care-${x.id}-${x.next}`, dot: C.closet, title: x.name, meta: `${tr('Selfcare')} · ${n < 0 ? trn(-n, '{n} day overdue', '{n} days overdue') : n === 0 ? tr('today') : tr('tomorrow')}${x.time && n >= 0 ? ' ' + tr('at {t}', { t: timeSpan(x.time, x.endTime) ?? '' }) : ''}`, trail: fmtCur(x.price, x.currency), go: () => go('money', 'selfcare') })
+    if (n === 0 || n === 1) out.push({ id: `care-${x.id}-${x.next}`, dot: C.closet, title: x.name, meta: `${tr('Selfcare')} · ${n === 0 ? tr('today') : tr('tomorrow')}${x.time ? ' ' + tr('at {t}', { t: timeSpan(x.time, x.endTime) ?? '' }) : ''}`, trail: fmtCur(x.price, x.currency), go: () => go('money', 'selfcare') })
   }
   out.push(...paidChecks)
   out.unshift(...meds)

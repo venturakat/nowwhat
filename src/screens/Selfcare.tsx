@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { ensurePeriod, update, useSt } from '../store'
-import type { SelfCare } from '../types'
-import { fitSize, curOptions, CUR_SIGN, timeSpan, addDays, careInMonth, careInPeriod, careNext, diffDays, fmt, fmtBoth, fmtDay, monthKey, monthName, numText, parseNum, periodOf, today, uid } from '../lib'
-import { C, closeSheet, Field, List, openSheet, Row, Sheet, toast } from '../ui'
+import { ensurePeriod, update, useSt, useStore } from '../store'
+import type { ID, SelfCare } from '../types'
+import { fitSize, curOptions, curSign, timeSpan, addDays, careInMonth, careInPeriod, careNext, careVisits, diffDays, fmt, fmtBoth, fmtCur, fmtDay, monthKey, monthName, periodOf, today, uid } from '../lib'
+import { C, closeSheet, List, openSheet, popSheet, pushSheet, Row, Sheet, toast } from '../ui'
 import { FormSheet } from '../form'
 import { tr, trn } from '../i18n'
 
@@ -50,55 +50,71 @@ export const Selfcare = () => {
         </div>
       )}
       <button className="btn full soft" onClick={() => openSheet(<CareEdit />)}>{tr('+ Add selfcare')}</button>
-      <div className="t13 muted" style={{ padding: '0 4px' }}>{tr('Planned times go into your budget. Tap one when it’s done to log what you paid.')}</div>
+      <div className="t13 muted" style={{ padding: '0 4px' }}>{tr('Planned times go into your budget. Once the day passes, it’s logged as paid at the usual price.')}</div>
     </>
   )
 }
 
-// one thing: mark it done (logs the spending, plans the next time), skip it, or edit
+// the date after the one planned now
+const skipTo = (x: SelfCare) => addDays(careNext(x), Math.max(1, x.everyDays))
+export const skipCare = (id: ID) => {
+  const x = useStore.getState().st.selfcare?.find((y) => y.id === id)
+  if (!x) return
+  const next = skipTo(x)
+  update((d) => { const y = d.selfcare!.find((z) => z.id === id)!; y.next = next; y.time = undefined; y.endTime = undefined })
+  toast(tr('Skipped · next time {d}', { d: fmtDay(next) }))
+}
+
+const yearDay = (d: string) => fmtDay(d) + (d.slice(0, 4) === today().slice(0, 4) ? '' : ' ' + d.slice(0, 4))
+
+// when it was done before, newest first; tap one to change or delete it
+export const CareHistory = ({ x }: { x: SelfCare }) => {
+  const st = useSt()
+  const [all, setAll] = useState(false)
+  const visits = careVisits(st, x)
+  if (!visits.length) return null
+  return (
+    <List title="History">
+      {(all ? visits : visits.slice(0, 6)).map((v) => <Row key={v.id} dot={C.closet} title={yearDay(v.date)} trail={fmtCur(v.amount, v.currency)} onClick={() => pushSheet(<VisitEdit id={v.id} />)} />)}
+      {!all && visits.length > 6 && <Row title={<span className="muted">{tr('Show all')}</span>} onClick={() => setAll(true)} />}
+    </List>
+  )
+}
+
+// one past visit = its expense in the Budget: what was paid and when
+export const VisitEdit = ({ id }: { id: ID }) => {
+  const st = useStore.getState().st
+  const v = careVisits(st).find((i) => i.id === id)
+  if (!v) return null
+  // take it out of its fortnight (its date may have been moved to another one)
+  const take = (d: typeof st) => {
+    for (const p of Object.values(d.periods)) { const k = p.items.findIndex((i) => i.id === id); if (k >= 0) return p.items.splice(k, 1)[0] }
+  }
+  return (
+    <FormSheet title={v.label} initial={{ amount: v.amount, date: v.date }} onBack={() => popSheet()} full={false} twoTap
+      fields={[{ key: 'amount', label: tr('Amount ({x})', { x: curSign(v.currency ?? st.settings.mainCur) }), type: 'number' }, { key: 'date', label: 'Date', type: 'date' }]}
+      onSave={(f) => update((d) => {
+        const date = f.date || v.date
+        const it = take(d)
+        if (it) ensurePeriod(d, periodOf(date, d.settings).key).items.push({ ...it, amount: f.amount ?? 0, date })
+      })}
+      onDelete={() => update((d) => { take(d); const y = d.selfcare?.find((z) => z.id === v.care); if (y?.lastDone === v.date) delete y.lastDone })}
+    />
+  )
+}
+
+// one thing: skip its next time, look back, or edit
 const CareSheet = ({ id }: { id: string }) => {
   const st = useSt()
   const x = st.selfcare?.find((y) => y.id === id)
-  const [paid, setPaid] = useState(numText(x?.price))
-  const [date, setDate] = useState(today())
   if (!x) return null
-  const t = today()
-  const cur = x.currency ?? st.settings.mainCur
-  const done = () => {
-    const amount = parseNum(paid) ?? x.price
-    update((d) => {
-      const y = d.selfcare!.find((z) => z.id === id)!
-      ensurePeriod(d, periodOf(date, d.settings).key).items.push({ id: uid(), kind: 'expense', label: x.name, amount, currency: cur, date, oneOff: true, paid: true, care: x.id })
-      y.lastDone = date
-      y.next = addDays(date, Math.max(1, y.everyDays))
-      y.time = undefined; y.endTime = undefined // the booked time was for this visit
-    })
-    closeSheet(); toast(tr('Logged · next time {d}', { d: fmtDay(addDays(date, Math.max(1, x.everyDays))) }))
-  }
-  const skip = () => {
-    const next = addDays(careNext(x, t), Math.max(1, x.everyDays))
-    update((d) => { const y = d.selfcare!.find((z) => z.id === id)!; y.next = next; y.time = undefined; y.endTime = undefined })
-    closeSheet(); toast(tr('Skipped · next time {d}', { d: fmtDay(next) }))
-  }
+  const last = careVisits(st, x)[0]?.date ?? x.lastDone
   return (
     <Sheet title={x.name}>
       {x.details && <div className="t17" style={{ marginTop: -4 }}>{x.details}</div>}
-      <div className="t15 muted">{x.paused ? tr('Paused') : `${everyText(x.everyDays)} · ${tr('next {d}', { d: whenText(x.next, t) })}${x.time ? ' ' + tr('at {t}', { t: timeSpan(x.time, x.endTime) ?? '' }) : ''}`}{x.lastDone ? ' · ' + tr('last time {d}', { d: fmtDay(x.lastDone) }) : ''}</div>
-      {!x.paused && (
-        <div className="card closet" style={{ gap: 10 }}>
-          <span className="t15 w5">{tr('Done?')}</span>
-          <div className="row" style={{ gap: 8 }}>
-            <div style={{ flex: 1, minWidth: 0 }}><Field label={tr('Paid ({x})', { x: CUR_SIGN[cur] })}>
-              <input className="input" type="text" inputMode="decimal" value={paid} onChange={(e) => setPaid(e.target.value.replace(/[^0-9.,\s]/g, ''))} />
-            </Field></div>
-            <div style={{ flex: 1, minWidth: 0 }}><Field label="When">
-              <input className="input" type="date" value={date} onChange={(e) => setDate(e.target.value || today())} />
-            </Field></div>
-          </div>
-          <button className="btn" onClick={done}>{tr('Done · log it')}</button>
-        </div>
-      )}
-      {!x.paused && <button className="btn full soft" onClick={skip}>{tr('Skip this time')}</button>}
+      <div className="t15 muted">{x.paused ? tr('Paused') : `${everyText(x.everyDays)} · ${tr('next {d}', { d: whenText(x.next, today()) })}${x.time ? ' ' + tr('at {t}', { t: timeSpan(x.time, x.endTime) ?? '' }) : ''}`}{last ? ' · ' + tr('last time {d}', { d: yearDay(last) }) : ''}</div>
+      <CareHistory x={x} />
+      {!x.paused && <button className="btn full soft" onClick={() => { skipCare(id); closeSheet() }}>{tr('Skip this time')}</button>}
       <button className="btn full soft" onClick={() => openSheet(<CareEdit id={x.id} />)}>{tr('Edit')}</button>
     </Sheet>
   )
@@ -123,7 +139,7 @@ const CareEdit = ({ id, preset }: { id?: string; preset?: Partial<SelfCare> }) =
       ]}
       onSave={(v) => update((d) => {
         d.selfcare ??= []
-        const data = { name: v.name.trim(), details: v.details?.trim() || undefined, price: v.price ?? 0, currency: v.currency ?? st.settings.mainCur, everyDays: Math.max(1, Math.round(v.everyDays || 30)), next: v.next || today(), time: v.time || undefined, endTime: (v.time && v.endTime) || undefined, paused: !!v.paused || undefined }
+        const data = { name: v.name.trim(), details: v.details?.trim() || undefined, price: v.price ?? 0, currency: v.currency ?? st.settings.mainCur, everyDays: Math.max(1, Math.round(v.everyDays || 30)), next: v.next ? (x?.paused && !v.paused && v.next < today() ? today() : v.next) : x ? skipTo(x) : today(), time: v.time || undefined, endTime: (v.time && v.endTime) || undefined, paused: !!v.paused || undefined }
         if (x) Object.assign(d.selfcare.find((y) => y.id === x.id)!, data)
         else d.selfcare.push({ id: uid(), ...data })
       })}
