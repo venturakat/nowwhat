@@ -370,7 +370,7 @@ const CareWhen = ({ id }: { id: string }) => {
   if (!x) return null
   return (
     <Sheet title={x.name} onBack={popSheet}>
-      <span className="t15 muted">{tr('Next time — changing it here changes it in Selfcare too.')}</span>
+      <span className="t15 muted">{tr(x.time ? 'Next booked — changing it here changes it in Selfcare too.' : 'Next planned — changing it here changes it in Selfcare too.')}</span>
       <Field label="Date"><input className="input" type="date" value={d} onChange={(e) => setD(e.target.value)} /></Field>
       <TimeRange start={time} end={end} onChange={(a, b) => { setTime(a); setEnd(b) }} />
       <button className="btn full" disabled={!d} onClick={() => { update((s) => { const y = s.selfcare?.find((z) => z.id === id); if (y) { y.next = d; y.time = time || undefined; y.endTime = (time && end) || undefined } }); popSheet() }}>{tr('Save')}</button>

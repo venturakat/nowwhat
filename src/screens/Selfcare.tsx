@@ -112,7 +112,7 @@ const CareSheet = ({ id }: { id: string }) => {
   return (
     <Sheet title={x.name}>
       {x.details && <div className="t17" style={{ marginTop: -4 }}>{x.details}</div>}
-      <div className="t15 muted">{x.paused ? tr('Paused') : `${everyText(x.everyDays)} · ${tr('next {d}', { d: whenText(x.next, today()) })}${x.time ? ' ' + tr('at {t}', { t: timeSpan(x.time, x.endTime) ?? '' }) : ''}`}{last ? ' · ' + tr('last time {d}', { d: yearDay(last) }) : ''}</div>
+      <div className="t15 muted">{x.paused ? tr('Paused') : `${everyText(x.everyDays)} · ${tr(x.time ? 'next booked {d}' : 'next planned {d}', { d: whenText(careNext(x), today()) })}${x.time ? ' ' + tr('at {t}', { t: timeSpan(x.time, x.endTime) ?? '' }) : ''}`}{last ? ' · ' + tr('last time {d}', { d: yearDay(last) }) : ''}</div>
       <CareHistory x={x} />
       {!x.paused && <button className="btn full soft" onClick={() => { skipCare(id); closeSheet() }}>{tr('Skip this time')}</button>}
       <button className="btn full soft" onClick={() => openSheet(<CareEdit id={x.id} />)}>{tr('Edit')}</button>
