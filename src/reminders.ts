@@ -75,7 +75,7 @@ export const buildReminders = (st: State, now = Date.now()): Reminder[] => {
       out.push({ id: `class-${c.id}-${d}-${n}`, at, title: c.name, body: line(dayWord(at, d, start), timeSpan(start, own ? own.end : classEnd(c)), tr('Class')) })
   }
 
-  // Selfcare: only the next time of each is known; once its day passes it's logged by itself
+  // Selfcare: only the next time of each is known; no more reminders after its day
   for (const x of st.selfcare ?? []) if (!x.paused && x.next) {
     if (x.next >= from && x.next <= to) for (const [n, at] of moments(st.settings, 'selfcare', x.next, x.time))
       out.push({ id: `care-${x.id}-${x.next}-${n}`, at, title: x.name, body: line(dayWord(at, x.next, x.time), timeSpan(x.time, x.endTime), tr('Selfcare')) })

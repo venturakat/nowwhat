@@ -233,7 +233,7 @@ export const autoLines = (st: State, p: PeriodInfo): AutoLine[] => {
     const g = subs.filter(({ d }) => (d < t) === done)
     if (g.length) out.push({ id: done ? 'subs-paid' : 'subs', label: tr('Subscriptions'), amount: g.reduce((a, { x, d }) => a + toMain(st.settings, x.amount, x.currency, d), 0), date: done ? g[0].d : p.start, meta: g.map(({ x }) => x.name).join(', '), kind: 'subs', paid: done || undefined })
   }
-  // selfcare planned in this half (from today on; once its day passes it's logged as a paid expense, see logCare)
+  // selfcare planned in this half (from today on; a booked one is logged as a paid expense once its day passes, see logCare)
   const care = careInPeriod(st, p.start, p.end)
   if (care.length) out.push({ id: 'care', label: tr('Selfcare'), amount: care.reduce((a, c) => a + c.pln, 0), date: care[0].date, meta: [...new Set(care.map((c) => c.x.name))].join(', '), kind: 'care' })
   return out
@@ -983,7 +983,7 @@ export const careVisits = (st: State, x?: SelfCare) => {
     .filter((i): i is BudgetItem & { date: string } => i.kind === 'expense' && !!i.date && (i.care ? !x || i.care === x.id : !!i.oneOff && !i.from && !i.bought && names.has(i.label)))
     .sort((a, b) => b.date.localeCompare(a.date))
 }
-// planned date of the next time (never in the past)
+// planned date of the next time (never in the past: one not booked by then waits on today)
 export const careNext = (c: SelfCare, t = today()) => (c.next < t ? t : c.next)
 export const careInPeriod = (st: State, start: string, end: string, t = today()) => {
   const out: { x: SelfCare; date: string; pln: number }[] = []

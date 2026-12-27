@@ -12,7 +12,7 @@ const IDEAS: [string, number][] = [['Manicure', 21], ['Pedicure', 42], ['Massage
 export const everyText = (n: number) => (n === 1 ? tr('Every day') : n === 7 ? tr('Every week') : n % 7 === 0 ? trn(n / 7, 'Every {n} week', 'Every {n} weeks') : trn(n, 'Every {n} day', 'Every {n} days'))
 const whenText = (d: string, t: string) => {
   const n = diffDays(t, d)
-  return n < 0 ? trn(-n, '{n} day overdue', '{n} days overdue') : n === 0 ? tr('today') : n === 1 ? tr('tomorrow') : fmtDay(d)
+  return n < 0 ? tr('not booked yet') : n === 0 ? tr('today') : n === 1 ? tr('tomorrow') : fmtDay(d)
 }
 
 export const Selfcare = () => {
@@ -50,7 +50,7 @@ export const Selfcare = () => {
         </div>
       )}
       <button className="btn full soft" onClick={() => openSheet(<CareEdit />)}>{tr('+ Add selfcare')}</button>
-      <div className="t13 muted" style={{ padding: '0 4px' }}>{tr('Planned times go into your budget. Once the day passes, it’s logged as paid at the usual price.')}</div>
+      <div className="t13 muted" style={{ padding: '0 4px' }}>{tr('Planned times go into your budget. Once the day passes, the ones with a time are logged as paid at the usual price.')}</div>
     </>
   )
 }
@@ -123,7 +123,7 @@ const CareSheet = ({ id }: { id: string }) => {
 const CareEdit = ({ id, preset }: { id?: string; preset?: Partial<SelfCare> }) => {
   const st = useSt()
   const x = st.selfcare?.find((y) => y.id === id)
-  const init = x ?? { currency: st.settings.mainCur, everyDays: 30, next: today(), ...preset }
+  const init = x ? { ...x, next: careNext(x) } : { currency: st.settings.mainCur, everyDays: 30, next: today(), ...preset }
   return (
     <FormSheet title={x ? x.name : 'New selfcare'} initial={init}
       fields={[
@@ -139,7 +139,7 @@ const CareEdit = ({ id, preset }: { id?: string; preset?: Partial<SelfCare> }) =
       ]}
       onSave={(v) => update((d) => {
         d.selfcare ??= []
-        const data = { name: v.name.trim(), details: v.details?.trim() || undefined, price: v.price ?? 0, currency: v.currency ?? st.settings.mainCur, everyDays: Math.max(1, Math.round(v.everyDays || 30)), next: v.next ? (x?.paused && !v.paused && v.next < today() ? today() : v.next) : x ? skipTo(x) : today(), time: v.time || undefined, endTime: (v.time && v.endTime) || undefined, paused: !!v.paused || undefined }
+        const data = { name: v.name.trim(), details: v.details?.trim() || undefined, price: v.price ?? 0, currency: v.currency ?? st.settings.mainCur, everyDays: Math.max(1, Math.round(v.everyDays || 30)), next: v.next ? v.next : x ? skipTo(x) : today(), time: v.time || undefined, endTime: (v.time && v.endTime) || undefined, paused: !!v.paused || undefined }
         if (x) Object.assign(d.selfcare.find((y) => y.id === x.id)!, data)
         else d.selfcare.push({ id: uid(), ...data })
       })}

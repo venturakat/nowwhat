@@ -123,7 +123,7 @@ export const calItems = (st: State, from: string, to: string): Item[] => {
     for (const x of st.selfcare ?? []) {
       if (x.paused) continue
       const d = careNext(x, t)
-      if (d >= from && d <= to) out.push({ id: `care-${x.id}`, date: d, title: x.name, time: timeSpan(x.time, x.endTime), meta: tr('Selfcare'), dot: C.closet, go: ['money', 'selfcare'], edit: () => <CareWhen id={x.id} /> })
+      if (d >= from && d <= to) out.push({ id: `care-${x.id}`, date: d, title: x.name, time: timeSpan(x.time, x.endTime), meta: x.next < t ? `${tr('Selfcare')} · ${tr('not booked yet')}` : tr('Selfcare'), dot: C.closet, go: ['money', 'selfcare'], edit: () => <CareWhen id={x.id} /> })
     }
   }
   if (on.shopping) {

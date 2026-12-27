@@ -217,22 +217,16 @@ export const ensurePeriod = (d: State, key: string) => {
   return d.periods[key]
 }
 
-// Selfcare whose day has passed is logged by itself: a paid expense on that day at the usual price, then the next time.
-// Repeats missed in between count only from the last check on (so an old date logs one visit, not a whole series).
+// A booked selfcare (with a time) whose day has passed is logged by itself: a paid expense on that day at the usual price,
+// then the next time is planned, not booked yet. One without a time is only a plan: never logged, it waits on today.
 export const logCare = (d: State, t = today()) => {
   for (const x of d.selfcare ?? []) {
-    if (x.paused || !x.next || x.next >= t) continue
-    const step = Math.max(1, x.everyDays)
-    let day = x.next
-    for (let first = true; day < t; day = addDays(day, step), first = false) {
-      if (!first && !(d.settings.careAuto && day >= d.settings.careAuto)) continue
-      ensurePeriod(d, periodOf(day, d.settings).key).items.push({ id: uid(), kind: 'expense', label: x.name, amount: x.price, currency: x.currency ?? d.settings.mainCur, date: day, oneOff: true, paid: true, care: x.id })
-      x.lastDone = day
-    }
-    x.next = day
-    x.time = undefined; x.endTime = undefined // the booked time was for that visit
+    if (x.paused || !x.time || !x.next || x.next >= t) continue
+    ensurePeriod(d, periodOf(x.next, d.settings).key).items.push({ id: uid(), kind: 'expense', label: x.name, amount: x.price, currency: x.currency ?? d.settings.mainCur, date: x.next, oneOff: true, paid: true, care: x.id })
+    x.lastDone = x.next
+    x.next = addDays(x.next, Math.max(1, x.everyDays))
+    x.time = undefined; x.endTime = undefined
   }
-  d.settings.careAuto = t
 }
 
 export const addIncome = (d: State, key: string, item: Omit<BudgetItem, 'id' | 'kind'>) => {
