@@ -1261,4 +1261,5 @@ export const ru: Record<string, string> = {
   "Payments (subscriptions, credits, classes)": "Оплаты (подписки, кредиты, занятия)",
   "Trips": "Поездки",
   "Remind me on the day": "Напомнить в этот день",
+  "Birthdays": "Дни рождения",
 }

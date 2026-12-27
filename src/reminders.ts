@@ -1,5 +1,5 @@
 import type { State } from './types'
-import { addDays, classBatch, classDates, classEnd, creditSchedule, diffDays, eventDates, fmtCur, fmtDay, fmtTax, monthsIn, parse, paysPerClass, subDate, taxPays, timeSpan, today, travelMeta, ymd } from './lib'
+import { addDays, classBatch, classDates, classEnd, creditSchedule, dayIn, diffDays, eventDates, fmtCur, fmtDay, fmtTax, monthsIn, parse, paysPerClass, subDate, taxPays, timeSpan, today, travelMeta, ymd } from './lib'
 import { tr } from './i18n'
 import { useStore } from './store'
 import { planReminders, type Reminder } from './push'
@@ -12,8 +12,8 @@ const TRIP_LEAD = 180 // a trip's reminder on the day comes at least this many m
 const MAX = 250 // the server takes 300
 
 // minutes before, several allowed; [] = off
-export type NotifyKind = 'events' | 'tasks' | 'taxes' | 'payments' | 'classes' | 'trips'
-const FIRST: Record<NotifyKind, number> = { events: 60, tasks: 60, taxes: 0, payments: 0, classes: 60, trips: 1440 } // until chosen
+export type NotifyKind = 'events' | 'tasks' | 'taxes' | 'payments' | 'classes' | 'trips' | 'selfcare' | 'birthdays'
+const FIRST: Record<NotifyKind, number> = { events: 60, tasks: 60, taxes: 0, payments: 0, classes: 60, trips: 1440, selfcare: 60, birthdays: 0 } // until chosen
 export const notifyBefore = (s: State['settings'], kind: NotifyKind): number[] => [s.notify?.[kind] ?? FIRST[kind]].flat().filter((n) => n >= 0)
 export const notifyAt = (s: State['settings']) => s.notify?.at || '09:00' // for things without a time
 
@@ -34,6 +34,12 @@ const moments = (s: State['settings'], kind: NotifyKind, d: string, time?: strin
     // no time: once that day, however many are chosen
     ...(time ? sameDay.map((n): [number, number] => [n, moment(d, t, n)]) : sameDay.length ? [[0, moment(d, t)] as [number, number]] : [])
   ]
+}
+// something unfinished, on a later day: no "the day before" (it would double up with that day's own); if that's all that's on, at its time
+const again = (s: State['settings'], kind: NotifyKind, d: string, time?: string): [number, number][] => {
+  if (!notifyBefore(s, kind).length) return []
+  const same = moments(s, kind, d, time).filter(([n]) => n !== 1440)
+  return same.length ? same : [[0, moment(d, time || notifyAt(s))]]
 }
 const dayWord = (at: number, d: string, time?: string) => {
   const n = diffDays(ymd(new Date(at)), d)
@@ -69,29 +75,40 @@ export const buildReminders = (st: State, now = Date.now()): Reminder[] => {
       out.push({ id: `class-${c.id}-${d}-${n}`, at, title: c.name, body: line(dayWord(at, d, start), timeSpan(start, own ? own.end : classEnd(c)), tr('Class')) })
   }
 
+  // Selfcare: only the next time of each is known; not done by then = every day until it's done or moved
+  for (const x of st.selfcare ?? []) if (!x.paused && x.next) {
+    if (x.next >= from && x.next <= to) for (const [n, at] of moments(st.settings, 'selfcare', x.next, x.time))
+      out.push({ id: `care-${x.id}-${x.next}-${n}`, at, title: x.name, body: line(dayWord(at, x.next, x.time), timeSpan(x.time, x.endTime), tr('Selfcare')) })
+    for (let i = 0; i <= CARRY; i++) {
+      const d = addDays(from, i)
+      if (d > x.next) for (const [n, at] of again(st.settings, 'selfcare', d, x.time))
+        out.push({ id: `care-${x.id}-${d}-${n}`, at, title: x.name, body: line(tr('Selfcare'), tr('overdue')) })
+    }
+  }
+
+  // birthdays: every year (29 Feb falls on the 28th in other years, as in the calendar)
+  for (const b of st.birthdays ?? []) for (let y = +from.slice(0, 4); y <= +to.slice(0, 4); y++) {
+    const d = dayIn(`${y}-${b.md.slice(0, 2)}`, +b.md.slice(3))
+    if (d >= from && d <= to) for (const [n, at] of dayMoments(st.settings, 'birthdays', d))
+      out.push({ id: `bd-${b.id}-${d}-${n}`, at, title: tr('{name}’s birthday', { name: b.name }), body: line(dayWord(at, d), b.year && y > b.year ? tr('Turns {n}', { n: y - b.year }) : '') })
+  }
+
   // Parking lot: only tasks with a date. An unfinished one rolls on day by day, as in the calendar, and so do its reminders.
   // Those without a time come together, one notification a day.
   const tasks = (st.tasks ?? []).filter((x) => !x.doneAt && x.date)
-  const before = notifyBefore(st.settings, 'tasks')
-  // on later days: no "the day before" (it would double up with that day's own); if that's all that's on, at its time
-  const again = (d: string, time?: string): [number, number][] => {
-    if (!before.length) return []
-    const same = moments(st.settings, 'tasks', d, time).filter(([n]) => n !== 1440)
-    return same.length ? same : [[0, moment(d, time || notifyAt(st.settings))]]
-  }
   for (let i = 0; i <= AHEAD; i++) {
     const d = addDays(from, i)
     const own = tasks.filter((x) => x.date === d)
     const late = i <= CARRY ? tasks.filter((x) => x.date! < d) : []
     for (const x of own) if (x.time) for (const [n, at] of moments(st.settings, 'tasks', d, x.time))
       out.push({ id: `task-${x.id}-${d}-${n}`, at, title: x.text, body: line(dayWord(at, d, x.time), timeSpan(x.time, x.end)) })
-    for (const x of late) if (x.time) for (const [n, at] of again(d, x.time))
+    for (const x of late) if (x.time) for (const [n, at] of again(st.settings, 'tasks', d, x.time))
       out.push({ id: `task-${x.id}-${d}-${n}`, at, title: x.text, body: line(tr('overdue'), timeSpan(x.time, x.end)) })
     // no time: by moment, so today's and the carried ones share a notification
     const at: Record<number, { own: string[]; late: string[] }> = {}
     const ownNames = own.filter((x) => !x.time).map((x) => x.text), lateNames = late.filter((x) => !x.time).map((x) => x.text)
     if (ownNames.length) for (const [, t] of moments(st.settings, 'tasks', d)) (at[t] ??= { own: [], late: [] }).own = ownNames
-    if (lateNames.length) for (const [, t] of again(d)) (at[t] ??= { own: [], late: [] }).late = lateNames
+    if (lateNames.length) for (const [, t] of again(st.settings, 'tasks', d)) (at[t] ??= { own: [], late: [] }).late = lateNames
     for (const [k, g] of Object.entries(at)) {
       const t = +k, one = g.own.length + g.late.length === 1
       out.push({

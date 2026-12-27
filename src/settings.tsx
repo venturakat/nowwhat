@@ -89,7 +89,9 @@ const NotificationsSheet = () => {
       {state === 'on' && <>
         <BeforePills label="Appointments" kind="events" />
         <BeforePills label="Classes" kind="classes" />
+        <BeforePills label="Selfcare" kind="selfcare" />
         <BeforePills label="Trips" kind="trips" items={DAYS_BEFORE} />
+        <BeforePills label="Birthdays" kind="birthdays" items={DAYS_BEFORE} />
         <BeforePills label="Parking lot" kind="tasks" />
         <BeforePills label="Taxes" kind="taxes" items={DAYS_BEFORE} />
         <BeforePills label="Payments (subscriptions, credits, classes)" kind="payments" items={DAYS_BEFORE} />

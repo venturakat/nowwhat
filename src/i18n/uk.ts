@@ -906,4 +906,5 @@ export const uk: Record<string, string> = {
   'Payments (subscriptions, credits, classes)': 'Оплати (підписки, кредити, заняття)',
   'Trips': 'Поїздки',
   'Remind me on the day': 'Нагадати того дня',
+  'Birthdays': 'Дні народження',
 }

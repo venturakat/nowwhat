@@ -1261,4 +1261,5 @@ export const es: Record<string, string> = {
   "Payments (subscriptions, credits, classes)": "Pagos (suscripciones, créditos, clases)",
   "Trips": "Viajes",
   "Remind me on the day": "Avisarme ese día",
+  "Birthdays": "Cumpleaños",
 }
