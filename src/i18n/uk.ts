@@ -197,7 +197,7 @@ export const uk: Record<string, string> = {
   'Edit details': 'Редагувати', 'Amount ({x})': 'Сума ({x})', 'Your bank takes it off the end, so the last payments shrink or disappear. It’s also added to that fortnight’s spending.': 'Банк знімає це з кінця, тож останні платежі зменшуються або зникають. Це також додається до витрат того періоду.',
   'Now ends {d}': 'Тепер закінчиться {d}', 'That pays it off!': 'Кредит виплачено!', 'Paid to close it ({x}) — check the bank’s figure, early repayment is often less': 'Сплачено для закриття ({x}) — звір із банком, дострокове погашення часто менше',
   'Closing payment': 'Платіж для закриття', 'Paid off. Well done!': 'Виплачено. Молодець!', 'No credits — nice.': 'Кредитів немає — чудово.',
-  'Paid off': 'Виплачені', 'Coming payments': 'Наступні платежі', 'Extra payments': 'Додаткові платежі',
+  'Paid off': 'Виплачені', 'Clear the list': 'Очистити список', 'Coming payments': 'Наступні платежі', 'Extra payments': 'Додаткові платежі',
   'Add extra payment': 'Додати платіж', 'Close the credit': 'Закрити кредит', 'Name (lender / what for)': 'Назва (кредитор / на що)',
   'Phone, bank X…': 'Телефон, банк X…', 'Taken on': 'Дата отримання', 'Amount borrowed (optional)': 'Сума позики (необовʼязково)',
   'Monthly payment': 'Щомісячний платіж', 'Number of payments': 'Кількість платежів', 'First payment date (then the same day every month)': 'Дата першого платежу (далі того ж дня щомісяця)',

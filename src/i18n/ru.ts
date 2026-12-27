@@ -507,6 +507,7 @@ export const ru: Record<string, string> = {
   "Paid off. Well done!": "Выплачено. Молодец!",
   "No credits — nice.": "Кредитов нет — отлично.",
   "Paid off": "Выплаченные",
+  "Clear the list": "Очистить список",
   "Coming payments": "Следующие платежи",
   "Extra payments": "Доплаты",
   "Add extra payment": "Добавить платёж",

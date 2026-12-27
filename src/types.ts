@@ -522,6 +522,7 @@ export interface State {
   timer: Timer | null
   taxMonths: Record<string, TaxMonth>
   credits: Credit[]
+  creditsPaid?: { date: string; amount: number; currency: Currency }[] // payments of cleared paid-off credits, so past budgets keep them
   savings?: SavingsAccount[]
   subscriptions: Subscription[]
   selfcare?: SelfCare[]

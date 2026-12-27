@@ -507,6 +507,7 @@ export const es: Record<string, string> = {
   "Paid off. Well done!": "Pagado. ¡Bien ahí!",
   "No credits — nice.": "Sin créditos — genial.",
   "Paid off": "Pagados",
+  "Clear the list": "Vaciar la lista",
   "Coming payments": "Próximas cuotas",
   "Extra payments": "Pagos extra",
   "Add extra payment": "Agregar pago extra",

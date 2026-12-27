@@ -219,8 +219,11 @@ export const autoLines = (st: State, p: PeriodInfo): AutoLine[] => {
   for (const done of [true, false]) {
     const cr = (st.credits ?? []).map((c) => {
       const inP = creditSchedule(c).filter((x) => x.date >= p.start && x.date <= p.end && (x.date < t) === done)
-      return { c, pln: inP.reduce((a, x) => a + toMain(st.settings, x.amount, c.currency, x.date), 0), dates: inP.map((x) => x.date) }
+      return { pln: inP.reduce((a, x) => a + toMain(st.settings, x.amount, c.currency, x.date), 0), dates: inP.map((x) => x.date) }
     }).filter((x) => x.dates.length)
+    // payments of paid-off credits that were cleared from the list
+    const old = (st.creditsPaid ?? []).filter((x) => x.date >= p.start && x.date <= p.end && (x.date < t) === done)
+    if (old.length) cr.push({ pln: old.reduce((a, x) => a + toMain(st.settings, x.amount, x.currency, x.date), 0), dates: old.map((x) => x.date).sort() })
     if (cr.length) out.push({ id: done ? 'credits-paid' : 'credits', label: tr('Credits'), amount: cr.reduce((a, x) => a + x.pln, 0), date: cr.map((x) => x.dates[0]).sort()[0], meta: creditMeta(cr.flatMap((x) => x.dates)), kind: 'credit', paid: done || undefined })
   }
   // subscriptions charged in this half, as one line
@@ -273,6 +276,14 @@ export const creditStatus = (c: Credit, t = today()) => {
   const remaining = left.reduce((a, x) => a + x.amount, 0)
   const total = c.installment * (c.count - 1) + (c.lastAmount || c.installment)
   return { sched, left, next: left[0], remaining: r2(remaining), total: r2(total), endsOn: sched[sched.length - 1]?.date, closed: !!c.closedOn || left.length === 0 }
+}
+
+// delete every paid-off credit; the payments made stay as plain amounts, so past budgets don't change
+export const clearPaidOff = (d: State) => {
+  for (const c of d.credits.filter((x) => creditStatus(x).closed)) {
+    (d.creditsPaid ??= []).push(...creditSchedule(c).map((x) => ({ date: x.date, amount: x.amount, currency: c.currency ?? d.settings.mainCur })))
+    d.credits = d.credits.filter((x) => x.id !== c.id)
+  }
 }
 
 export interface PeriodSummary {
@@ -809,6 +820,7 @@ export const usedCurs = (st: State): Currency[] => {
   for (const x of st.subscriptions ?? []) add(x.currency)
   for (const x of st.selfcare ?? []) add(x.currency)
   for (const x of st.credits ?? []) add(x.currency)
+  for (const x of st.creditsPaid ?? []) add(x.currency)
   for (const x of st.savings ?? []) add(x.currency)
   for (const x of st.saved ?? []) add(x.currency)
   for (const x of st.clients) { add(x.cur ?? 'EUR'); add(x.fixedCur) }

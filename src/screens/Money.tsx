@@ -331,8 +331,8 @@ const MergeSpends = ({ spends, date }: { spends: State['spends']; date: string }
   return <Row title={<span className={sure ? undefined : 'muted'}>{sure ? tr('Tap again to merge') : tr('Merge identical spends')}</span>} onClick={() => sure ? merge() : setSure(true)} />
 }
 
-// a Budget block that folds on tap; how it was left (open or folded) is kept in settings.folds and comes back next time
-const Fold = ({ id, open: dflt = false, title, right, children }: { id: string; open?: boolean; title: string; right: ReactNode; children: ReactNode }) => {
+// a block that folds on tap (Budget, paid-off credits); how it was left (open or folded) is kept in settings.folds and comes back next time
+export const Fold = ({ id, open: dflt = false, title, right, children }: { id: string; open?: boolean; title: string; right: ReactNode; children: ReactNode }) => {
   const open = useStore((z) => z.st.settings.folds?.[id]) ?? dflt
   const setOpen = (v: boolean) => update((d) => { d.settings.folds = { ...d.settings.folds, [id]: v } })
   return (

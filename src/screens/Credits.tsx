@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ensurePeriod, update, useSt, useStore } from '../store'
 import type { Credit, Currency } from '../types'
-import { fitSize, curOptions, CUR_SIGN, creditStatus, diffDays, fmt, fmtBoth, fmtCur, fmtDay, monthName, periodOf, toMain, today, uid } from '../lib'
+import { clearPaidOff, fitSize, curOptions, CUR_SIGN, creditStatus, diffDays, fmt, fmtBoth, fmtCur, fmtDay, monthName, periodOf, toMain, today, uid } from '../lib'
 import { C, closeSheet, List, openSheet, Row, Sheet, toast } from '../ui'
 import { FormSheet } from '../form'
+import { Fold } from './Money'
 import { tr, trn } from '../i18n'
 
 const monthYear = (d?: string) => (d ? `${monthName(d.slice(0, 7))} ${d.slice(0, 4)}` : '—')
@@ -44,12 +45,24 @@ export const Credits = () => {
       </List>
       <button className="btn full soft" onClick={() => openSheet(<CreditEdit />)}>{tr('+ Add a credit')}</button>
       {closed.length > 0 && (
-        <List title="Paid off" right={String(closed.length)}>
+        <Fold id="credits-off" title="Paid off" right={String(closed.length)}>
           {closed.map(({ c }) => <Row key={c.id} done title={c.name} meta={c.closedOn ? tr('Closed early {d}', { d: fmtDay(c.closedOn) }) : tr('All payments done')} onClick={() => openSheet(<CreditSheet id={c.id} />)} />)}
-        </List>
+          <ClearPaidOff />
+        </Fold>
       )}
       <div className="t13 muted" style={{ padding: '0 4px' }}>{tr('Each payment shows up in the Budget’s fixed list for its fortnight, until the credit is paid off.')}</div>
     </>
+  )
+}
+
+// first tap asks, a second one within 3 seconds deletes all the paid-off credits
+const ClearPaidOff = () => {
+  const [armed, setArmed] = useState(false)
+  useEffect(() => { if (!armed) return; const t = setTimeout(() => setArmed(false), 3000); return () => clearTimeout(t) }, [armed])
+  return (
+    <div style={{ padding: '8px 12px 6px' }}>
+      <button className="btn full soft" style={armed ? { color: 'var(--alert)', borderColor: 'var(--alert)' } : undefined} onClick={() => (armed ? update(clearPaidOff) : setArmed(true))}>{tr(armed ? 'Delete' : 'Clear the list')}</button>
+    </div>
   )
 }
 
