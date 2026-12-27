@@ -407,7 +407,7 @@ export interface Recipe {
 export interface Shipment {
   id: ID
   name: string
-  courier: string // InPost, DHL, DPD, Orlen or anything else
+  courier: string // InPost, DHL, DPD, Allegro or anything else
   eta?: string // YYYY-MM-DD expected delivery
   deliveredAt?: string // ticked off on this day (stays visible until the day ends)
   supplyId?: ID // came from marking a supply bought

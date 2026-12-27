@@ -4,7 +4,7 @@ import { addDays, diffDays, fmtDay, fmtWeekday, today, uid } from '../lib'
 import { C, Check, closeSheet, Field, List, openSheet, popSheet, Row, Sheet } from '../ui'
 import { tr } from '../i18n'
 
-export const COURIERS = ['InPost', 'DHL', 'DPD'] // anything else goes under Other
+export const COURIERS = ['InPost', 'DHL', 'DPD', 'Allegro'] // anything else goes under Other
 
 // when it's due, in words
 const due = (eta: string | undefined, t: string) => {
@@ -14,7 +14,7 @@ const due = (eta: string | undefined, t: string) => {
   return { text: n === 0 ? tr('arrives today') : n === 1 ? tr('arrives tomorrow') : tr('arrives {d}', { d: n < 7 ? fmtWeekday(eta) : fmtDay(eta) }), late: false }
 }
 
-// courier picker: the usual four as chips, anything else typed in
+// courier picker: the usual ones as chips, anything else typed in
 export const CourierPick = ({ value, onChange }: { value: string; onChange: (v: string) => void }) => {
   const other = !COURIERS.includes(value)
   return (
