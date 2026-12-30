@@ -167,7 +167,9 @@ export const dotOf = (c: string) => TASK_COLORS.find((x) => x[0] === c)?.[1] ?? 
 const OtherTasks = () => {
   const st = useSt()
   const [, setTick] = useState(0)
-  const tasks = (st.tasks ?? []).filter((x) => !taskGone(x))
+  // dated ones first, earliest date on top (same day: by time, no time last); the rest in the order they were added
+  const key = (x: { date?: string; time?: string }) => (x.date ? `${x.date} ${x.time || '99:99'}` : '9999')
+  const tasks = (st.tasks ?? []).filter((x) => !taskGone(x)).sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0))
   const open = tasks.filter((x) => !x.doneAt)
   const done = tasks.filter((x) => x.doneAt)
   // take ticked ones off the list an hour after ticking, while the screen stays open
