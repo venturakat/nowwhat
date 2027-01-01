@@ -139,16 +139,16 @@ export const Header = ({ sub, title, right }: { sub: string; title: ReactNode; r
 // Sideways swipes walk through every sub-tab in order; past the first/last one they go on to the
 // neighbouring tab (landing on its nearest sub-tab). Screens register their sub-tab keys here.
 export const TAB_ORDER: Tab[] = ['today', 'money', 'supplies', 'home', 'closet']
-const SUBS: Partial<Record<Tab, string[]>> = {}
-export const registerSubs = (tab: Tab, keys: string[]) => { SUBS[tab] = keys }
+const SUBS: Partial<Record<Tab, () => string[]>> = {}
+export const registerSubs = (tab: Tab, keys: string[] | (() => string[])) => { SUBS[tab] = typeof keys === 'function' ? keys : () => keys }
 const nextSpot = (dir: 1 | -1): { tab: Tab; sub?: string; cross: boolean } | null => {
   const { tab, sub } = useUi.getState()
-  const keys = SUBS[tab] ?? []
+  const keys = SUBS[tab]?.() ?? []
   const i = keys.indexOf(sub[tab]) + dir
   if (keys.length && i >= 0 && i < keys.length) return { tab, sub: keys[i], cross: false }
   const t = TAB_ORDER[TAB_ORDER.indexOf(tab) + dir]
   if (!t) return null
-  const k = SUBS[t] ?? []
+  const k = SUBS[t]?.() ?? []
   return { tab: t, sub: k.length ? (dir > 0 ? k[0] : k[k.length - 1]) : undefined, cross: true }
 }
 export const canSwipe = (dir: 1 | -1) => !!nextSpot(dir)

@@ -6,7 +6,7 @@ import { tr, trn, getLang } from '../i18n'
 import { BOUGHT_RE, budgetAccs, fitSize,
   diffDays, fmt, fmtCur, numText, periodFromKey, parseNum, revenueFromIncome, toMain, fmtClock, fmtDay, fmtHours, hours, monthKey, seriesOf, repeatCopy, sessionMain, ensureFees, isSkipped, fmtSum, needsRate, monthName, nextMonth, periodOf, prevMonth, r2, sessionAmt, sessionCur, shiftPeriod, summarize, taxFor, today, uid,
   setTaxPaid, isZus, zusOn, zusCalc, taxLinesOf, lineEndsIn, taxPays, monthRevenue, periodEnd, partsName, periodLabel, taxPeriod, addMonths, lagOf, dayOf, periodMonths, lineAmounts, curOptions, curSign, fmtTax, usesCosts, costsFor, autoCalc, isPit,
-  lineName, hasRate
+  lineName, hasRate, moneyTabs
 } from '../lib'
 import { C, Chips, closeSheet, Field, Header, Icon, List, openSheet, popSheet, pushSheet, Row, Sheet, toast, registerSubs, useUi } from '../ui'
 import { FormSheet, type FieldDef } from '../form'
@@ -17,17 +17,20 @@ import { ord, Subscriptions } from './Subscriptions'
 import { Classes } from './Classes'
 import { Selfcare } from './Selfcare'
 
-const SUBTABS: [string, string][] = [['budget', 'Budget'], ['work', 'Work'], ['taxes', 'Taxes'], ['selfcare', 'Selfcare'], ['classes', 'Classes'], ['subs', 'Subscriptions'], ['credits', 'Credits'], ['savings', 'Savings']]
-registerSubs('money', SUBTABS.map((x) => x[0]))
+registerSubs('money', () => {
+  const { tab, sub } = useUi.getState()
+  return moneyTabs(useStore.getState().st.settings.moneyOff, tab === 'money' ? sub.money : undefined).map((x) => x[0])
+})
 
 export const Money = () => {
   const sub = useUi((u) => u.sub.money)
   const setSub = useUi((u) => u.setSub)
+  const off = useStore((z) => z.st.settings.moneyOff)
   const title = sub === 'work' ? 'Work' : sub === 'taxes' ? 'Taxes' : sub === 'credits' ? 'Credits' : sub === 'savings' ? 'Savings' : sub === 'subs' ? 'Subscriptions' : sub === 'selfcare' ? 'Selfcare' : sub === 'classes' ? 'Classes' : 'Budget'
   return (
     <div className="screen">
       <Header sub="Money" title={title} />
-      <Chips items={SUBTABS} value={sub as any} onChange={setSub} swipe />
+      <Chips items={moneyTabs(off, sub)} value={sub as any} onChange={setSub} swipe />
       {sub === 'budget' && <Budget />}
       {sub === 'work' && <Work />}
       {sub === 'taxes' && <Taxes />}

@@ -906,4 +906,7 @@ export const uk: Record<string, string> = {
   'Trips': 'Поїздки',
   'Remind me on the day': 'Нагадати того дня',
   'Birthdays': 'Дні народження',
+  'Money tabs': 'Вкладки Грошей',
+  'Choose which tabs Money shows': 'Які вкладки показувати в Грошах',
+  'Turn off the ones you don’t need. What’s already in them stays saved and still counts in the budget.': 'Вимкни ті, що не потрібні. Усе, що в них уже є, збережеться й далі враховуватиметься в бюджеті.',
 }

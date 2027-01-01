@@ -851,6 +851,11 @@ export const fillCurs = (d: State, cur = d.settings.mainCur) => {
 }
 
 // ---------- subscriptions ----------
+// Money's sub-tabs in order; Budget is always there, the others can be switched off in Settings › Money tabs
+export const MONEY_TABS: [string, string][] = [['budget', 'Budget'], ['work', 'Work'], ['taxes', 'Taxes'], ['selfcare', 'Selfcare'], ['classes', 'Classes'], ['subs', 'Subscriptions'], ['credits', 'Credits'], ['savings', 'Savings']]
+// `open`: the sub-tab on screen stays in the row even when switched off (opened from a reminder or the calendar)
+export const moneyTabs = (off: string[] | undefined, open?: string) => MONEY_TABS.filter(([k]) => k === 'budget' || k === open || !off?.includes(k))
+
 export const isYearly = (sub: Subscription) => sub.every === 'year' && !!sub.date
 // the charge date in month mk (yearly ones: only in their renewal month, else undefined)
 export const subDate = (sub: Subscription, mk: string): string | undefined => {

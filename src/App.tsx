@@ -36,6 +36,7 @@ const TimerFab = () => {
       </button>
     )
   }
+  if (st.settings.moneyOff?.includes('work')) return null
   return <button className="fab" onClick={() => openSheet(<StartTimerSheet />)}><Icon.play /> {tr('Start work timer')}</button>
 }
 

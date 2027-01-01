@@ -1256,4 +1256,7 @@ export const es: Record<string, string> = {
   "Trips": "Viajes",
   "Remind me on the day": "Avisarme ese día",
   "Birthdays": "Cumpleaños",
+  "Money tabs": "Pestañas de Plata",
+  "Choose which tabs Money shows": "Elegí qué pestañas mostrar en Plata",
+  "Turn off the ones you don’t need. What’s already in them stays saved and still counts in the budget.": "Desactivá las que no necesites. Lo que ya tienen queda guardado y sigue contando en el presupuesto.",
 }

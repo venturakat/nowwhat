@@ -1,11 +1,11 @@
 import { exportJson, importJson, update, useSt, useStore } from './store'
 import { useEffect, useState } from 'react'
-import { C, Field, Icon, List, popSheet, pushSheet, Row, Sheet, toast } from './ui'
+import { C, Field, Icon, List, popSheet, pushSheet, Row, Sheet, toast, useUi } from './ui'
 import { FormSheet } from './form'
 import { seed } from './seed'
 import { blueFits, OFFICIAL, refreshRates } from './rates'
 import { r2, isZus, isPit, zusOn, zusCalc, zusStage, zusYear, ZUS_YEARS, ZUS_ACCIDENT, monthKey, monthName, today, lineName } from './lib'
-import { uid, fmtCur, allCurrencies, autoProtein, curName, curOptions, curSign, dailyNeeds, fillCurs, fmtDay, fmtNum, hasRate, logRates, numText, parseNum, rateOf, travelUsual, usedCurs } from './lib'
+import { MONEY_TABS, uid, fmtCur, allCurrencies, autoProtein, curName, curOptions, curSign, dailyNeeds, fillCurs, fmtDay, fmtNum, hasRate, logRates, numText, parseNum, rateOf, travelUsual, usedCurs } from './lib'
 import type { RateSrc, State, TaxEvery, TaxKind, TaxLine, TaxRule, ZusYear } from './types'
 import { LAG_NAME, defaultPayDay, applyPreset, EVERY_NAME, KIND_NAME, PLACEHOLDERS, PRESETS, RULE_NAME, type PresetKey } from './taxes'
 import { LANGS, resolveLang, tr } from './i18n'
@@ -18,6 +18,7 @@ export const SettingsSheet = () => {
       <LanguageCard />
       <CurrenciesCard />
       <TaxesCard />
+      <MoneyTabsCard />
       <DaysCard />
       <AboutCard />
       <TravelCard />
@@ -414,6 +415,37 @@ const TravelSheet = () => {
         <input className="input" style={{ flex: 1, minWidth: 0 }} value={text} placeholder={tr('Sunglasses, adapter…')} enterKeyHint="done"
           onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') add() }} />
         <button className="btn" disabled={!text.trim()} onClick={add}>{tr('Add')}</button>
+      </div>
+    </Sheet>
+  )
+}
+
+// Settings › Money tabs: which sub-tabs Money shows (Budget always stays)
+const MoneyTabsCard = () => (
+  <button className="card" style={{ gap: 4 }} onClick={() => pushSheet(<MoneyTabsSheet />)}>
+    <span className="t17">{tr('Money tabs')}</span>
+    <span className="t14 muted">{tr('Choose which tabs Money shows')}</span>
+  </button>
+)
+
+const MoneyTabsSheet = () => {
+  const off = useSt().settings.moneyOff ?? []
+  const flip = (k: string) => {
+    const hide = !off.includes(k)
+    update((d) => { d.settings = { ...d.settings, moneyOff: hide ? [...off, k] : off.filter((x) => x !== k) } })
+    const ui = useUi.getState()
+    if (hide && ui.sub.money === k) useUi.setState({ sub: { ...ui.sub, money: 'budget' } }) // don't stay on a hidden tab
+  }
+  return (
+    <Sheet title="Money tabs" full onBack={popSheet}>
+      <span className="t15 muted">{tr('Turn off the ones you don’t need. What’s already in them stays saved and still counts in the budget.')}</span>
+      <div className="list bare">
+        {MONEY_TABS.filter(([k]) => k !== 'budget').map(([k, label]) => (
+          <button key={k} className="lrow" onClick={() => flip(k)}>
+            <span className="grow" style={{ textAlign: 'left' }}><div className="title">{tr(label)}</div></span>
+            <span className={'switch' + (off.includes(k) ? '' : ' on')} role="switch" aria-checked={!off.includes(k)} aria-label={tr(label)}><i /></span>
+          </button>
+        ))}
       </div>
     </Sheet>
   )

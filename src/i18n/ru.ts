@@ -1256,4 +1256,7 @@ export const ru: Record<string, string> = {
   "Trips": "Поездки",
   "Remind me on the day": "Напомнить в этот день",
   "Birthdays": "Дни рождения",
+  "Money tabs": "Вкладки Денег",
+  "Choose which tabs Money shows": "Какие вкладки показывать в Деньгах",
+  "Turn off the ones you don’t need. What’s already in them stays saved and still counts in the budget.": "Выключи те, что не нужны. Всё, что в них уже есть, сохранится и дальше будет учитываться в бюджете.",
 }
